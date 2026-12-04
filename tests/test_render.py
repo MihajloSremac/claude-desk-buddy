@@ -68,7 +68,7 @@ if __name__ == "__main__":
 
 class EggWeather(unittest.TestCase):
     """Out in the open (the Metro surface, Kamurocho's street, the beach) the weather falls on an easter egg's
-    scene; indoors (karaoke, the disco, the cathedral, Kino's stage) it stays in the header."""
+    scene; indoors (karaoke, the disco, the cathedral) it stays in the header. (Kino: see KinoSnow.)"""
 
     def idle(self, egg, scene=None):
         v = {**BASE, "state": "idle", "sky": dict(STORM), "eggscene": scene}
@@ -79,10 +79,36 @@ class EggWeather(unittest.TestCase):
             self.assertTrue(self.idle(egg, scene)["sky"], (egg, scene))
 
     def test_indoor_drops_it(self):
-        for egg, scene in (("yakuza", "karaoke"), ("yakuza", "disco"), ("blasphemous", None), ("kino", None)):
+        for egg, scene in (("yakuza", "karaoke"), ("yakuza", "disco"), ("blasphemous", None)):
             self.assertIsNone(self.idle(egg, scene)["sky"], (egg, scene))
 
     def test_it_falls_on_the_scene(self):
         wet, dry = self.idle("metro"), self.idle("metro")
         dry["sky"] = None
         self.assertNotEqual(render_gif(wet, correct=False)[0], render_gif(dry, correct=False)[0])
+
+
+class EggVisitors(unittest.TestCase):
+    """Your dog stays with an easter egg through the work, and outdoor scenes get the bird, the UFO and the star."""
+
+    def test_they_render(self):
+        for egg, scene in (("metro", None), ("yakuza", "ramen"), ("yakuza", "smoke"), ("yakuza", "beach")):
+            for extra in ({"dog": "red", "moment": "bird"}, {"dog": "pied", "moment": "ufo"}, {"moment": "star"}):
+                with self.subTest(egg=egg, scene=scene, **extra):
+                    v = apply_outside({**BASE, "state": "idle", "eggscene": scene, **extra}, None, egg, "")
+                    Render.gif_ok(self, v)
+
+
+class KinoSnow(unittest.TestCase):
+    """Kino's gig: snowing unless it's rain, a storm, hail or a cold fog, and never hot."""
+
+    def test_its_sky(self):
+        from buddy.eggs import EGGS
+        own = EGGS["kino"].own_sky
+        for kind, temp, want in (("clear", "hot", "snow"), ("cloudy", "", "snow"), ("fog", "", "snow"),
+                                 ("fog", "cold", "fog"), ("rain", "hot", "rain"), ("storm", "", "storm"),
+                                 ("snow", "cold", "snow")):
+            sky = own({**STORM, "kind": kind, "temp": temp})
+            self.assertEqual(sky["kind"], want, (kind, temp))
+            self.assertNotEqual(sky["temp"], "hot")
+        self.assertEqual(own(None)["kind"], "snow")

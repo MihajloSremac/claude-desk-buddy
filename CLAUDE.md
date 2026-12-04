@@ -91,7 +91,7 @@ Copy `buddy/eggs/metro.py` (a game) or `kino.py` (music only), then:
 Nothing outside `buddy/eggs/` names a game (a test checks). Homages in the mascot's style, never copied game art.
 Napping in an egg scene, the clock and weather go to the header (`view["corner"]`); an egg whose `outdoor(view)`
 says so keeps `view["sky"]`, and `render_gif` draws the weather over its scene (`over=True`: no stars, the flash
-lights the scene up, no umbrella). An outfit replaces the headphones. Preview: `preview idle egg=metro`, `preview idle music="Song|Artist"`, `preview idle egg=yakuza eggscene=beach`.
+lights the scene up, no umbrella); `own_sky(sky)` can swap the weather for its own (Kino: snow). An outfit replaces the headphones. Preview: `preview idle egg=metro`, `preview idle music="Song|Artist"`, `preview idle egg=yakuza eggscene=beach`.
 
 ### Checking your work
 
@@ -136,7 +136,9 @@ lights the scene up, no umbrella). An outfit replaces the headphones. Preview: `
 - Now and then (`moments.py`): everything is decided from the clock in fixed slots (rare moments: 15 min slots,
   ~30% get one for 75 s; dogs: 20 min slots, half of them), so the view stays the same between updates and only
   changes when one starts or ends. Never use `random` without a seed in drawing code: the same view must draw the
-  same GIF (a test checks). Seasons only while napping (busy loops must stay small) and make the nap use the
+  same GIF (a test checks). In an easter egg the dog comes along at work, and outdoor scenes (`outdoor`) get the
+  moments: each egg places the dog in its `idle`; the UFO stops beside the mascot (`aside`), the star needs
+  `starry`. Seasons only while napping (busy loops must stay small) and make the nap use the
   short loop, like rain. The break nudge and the recap are states (`stretch`, `recap`); Friday is a reaction.
 - CI: a push (Claude's, seen by the hook) is followed for up to 45 min; the result is a reaction (`ci_passed`,
   `ci_failed`). `gh api` is used when installed (private repos), else HTTPS with GH_TOKEN/GITHUB_TOKEN, else

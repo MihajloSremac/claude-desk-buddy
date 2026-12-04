@@ -8,7 +8,7 @@ from buddy.eggs import EGGS
 from buddy.render.canvas import SCENE_Y
 from buddy.render.frame import drawing
 from buddy.render.header import render_base
-from buddy.render.moments import season_layer
+from buddy.render.moments import draw_shooting_star, draw_ufo, season_layer
 from buddy.render.scenes import scene_frames
 from buddy.render.sky import draw_bolt, flash_scene, flashing, weather_layer
 from buddy.weather import busy_sky
@@ -71,7 +71,7 @@ def render_gif(view, correct=True, start_ms=0):
     over = view["state"] == "idle" and view.get("egg") in EGGS      # its scene has its own sky: weather goes on top
     rgb, frame_ms = [], sum(dur for _, _, dur in plan) / len(plan)
     for n, (b, draw_fn, dur) in enumerate(plan):
-        drawing.index, drawing.length = n, len(plan)
+        drawing.index, drawing.length, drawing.head = n, len(plan), None
         fr = b.copy()
         if egg:                                       # an easter egg's backdrop while Claude works
             egg.backdrop(ImageDraw.Draw(fr), view, n)
@@ -80,6 +80,10 @@ def render_gif(view, correct=True, start_ms=0):
         if egg:
             egg.overlay(ImageDraw.Draw(fr), view, n, len(plan))
         draw_fn(ImageDraw.Draw(fr))
+        if over and view.get("moment") == "ufo" and drawing.head:     # visitors over an egg's outdoor scene
+            draw_ufo(ImageDraw.Draw(fr), *drawing.head, n, len(plan), aside=True)
+        elif over and view.get("moment") == "star":
+            draw_shooting_star(ImageDraw.Draw(fr), n, len(plan))
         if sky and over:                              # rain, snow, fog falling on the egg's outdoor scene
             weather_layer(fr, view, sky, n, len(plan), front=False, over=True)
             if flashing(n):

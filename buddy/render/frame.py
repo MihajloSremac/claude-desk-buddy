@@ -7,6 +7,7 @@ class _Drawing:
     length = 1          # how many frames this GIF has
     flash = None        # the frame of this GIF's thunderclap (None: no lightning this time)
     loop_ms = 0         # how long the last GIF rendered loops, in ms (the updater needs it for hand-overs)
+    head = None         # (centre x, top y) of the main mascot's head in this frame, once it's drawn (the UFO's aim)
 
 
 drawing = _Drawing()

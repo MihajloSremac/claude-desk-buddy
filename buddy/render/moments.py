@@ -66,12 +66,16 @@ def bird_on_head(d, x, y, kw, napping, n, L):
             d.text((px + 10, py - 4), "!", fill=YELLOW)
 
 
-def draw_ufo(d, mx, my, n, L):
-    """A UFO stopping over the napping mascot (mx: its centre, my: the top of its head)."""
+def draw_ufo(d, mx, my, n, L, aside=False):
+    """A UFO stopping over the napping mascot (mx: its centre, my: the top of its head). aside: no sky over its
+    head (an easter egg's scene): it stops off to one side instead and shines its beam down to the ground."""
     t = n / L
     if not 0.15 <= t < 0.42:
         return
     hover_x, hover_y = mx - 13, SCENE_Y + 1
+    if aside:
+        hover_x = mx + 52 if mx < W // 2 else mx - 80
+        my = GROUND - 2
     if t < 0.22:                                              # swooping in from the right
         a = (t - 0.15) / 0.07
         x, y = hover_x + int((1 - a) * 90), hover_y + int(math.sin(a * math.pi) * 4)

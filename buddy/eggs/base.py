@@ -27,6 +27,14 @@ class Egg:
         """Is its idle scene out in the open? Then the weather (rain, snow, fog...) falls on it too."""
         return False
 
+    def own_sky(self, sky):
+        """The weather its outdoor scene shows, given the real one (None: none). By default, the real one."""
+        return sky
+
+    def starry(self, view):
+        """Is its outdoor scene a night sky (a shooting star can cross it)? Else the UFO comes instead."""
+        return False
+
     def dress(self, k, view):
         """Adjust the mascot's keyword arguments before it's drawn (its hat, outfit, scarf...). The outfit
         defaults to the egg's key."""

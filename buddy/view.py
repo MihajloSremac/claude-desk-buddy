@@ -256,6 +256,21 @@ def build_view(now=None, extra_reaction=None):
     nap_scene = state == "idle" and not lim_napping and not music
     calm = not sky or (sky["kind"] not in RAINY + ("snow", "fog") and not sky["wind"])
     view["moment"] = view["dog"] = view["season"] = ""
+    scene = EGGS[egg].scene(view, now) if egg in EGGS else None      # eggs with several scenes pick one
+    if scene:
+        view["eggscene"] = scene
+    if egg in EGGS and not is_dark:                     # in an easter egg: your dog stays with it through the work,
+        busy = state in ("working", "thinking")         # and its outdoor scenes get the bird, the UFO, the star
+        if state == "idle" and not lim_napping and EGGS[egg].outdoor(view):
+            view["moment"] = rare_moment(now, True, sky)
+            if view["moment"] == "star" and not EGGS[egg].starry(view):
+                view["moment"] = "ufo"
+        elif busy and EGGS[egg].outdoor(view):
+            view["moment"] = rare_moment(now, False, sky)
+        if view["moment"] == "bird" and sky and sky["kind"] in RAINY:
+            view["moment"] = ""                                     # (sheltering somewhere)
+        if busy or (state == "idle" and not lim_napping and EGGS[egg].outdoor(view)):
+            view["dog"] = dog_visit(now, cfg.get("dogs"))
     if not egg and not is_dark:
         if nap_scene or state in ("working", "thinking"):
             view["moment"] = rare_moment(now, nap_scene, sky)
@@ -268,9 +283,6 @@ def build_view(now=None, extra_reaction=None):
     meta = {"quiet_for": now - last_activity, "open_sessions": len(sessions), "last_activity": last_activity,
             "napping_for": nap,
             "five_reset": raw_five.get("resets_at"), "five_pct": p5}
-    scene = EGGS[egg].scene(view, now) if egg in EGGS else None      # eggs with several scenes pick one
-    if scene:
-        view["eggscene"] = scene
     apply_outside(view, music, egg, game[1] if game else "")
     return view, meta
 
@@ -402,8 +414,10 @@ def apply_outside(view, music, egg, game=""):
     if egg:                                         # its own little world; the time and weather move to the header
         view["corner"] = {"clock": view.get("clock", ""), "weather": view.get("weather")} if view.get("clock") else None
         view["clock"], view["date"], view["weather"] = "", "", None
-        if not (egg in EGGS and EGGS[egg].outdoor(view)):
-            view["sky"] = None                      # indoors: the rain stays outside (out in the open, it falls)
+        if egg in EGGS and EGGS[egg].outdoor(view):
+            view["sky"] = EGGS[egg].own_sky(view.get("sky"))   # out in the open, it falls (some eggs pick their own)
+        else:
+            view["sky"] = None                      # indoors: the rain stays outside
         if game:
             view["card"] = False
             view["headline"], view["detail"] = game, EGGS[egg].subtitle(view)

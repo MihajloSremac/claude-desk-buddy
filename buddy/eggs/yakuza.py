@@ -8,6 +8,7 @@ from buddy.config import BG, CREAM, DIM, ORANGE, W, mix
 from buddy.eggs.base import Egg
 from buddy.render.canvas import GROUND, NOTE_ROWS, S, SCENE_Y, pixel_sprite
 from buddy.render.fonts import font
+from buddy.render.dogs import draw_dog
 from buddy.render.mascot import HAT_COLORS, HATS, OUTFITS, Outfit, draw_mascot
 
 SUIT, SHIRT = (172, 172, 180), (175, 25, 40)        # Kiryu: grey suit, crimson shirt
@@ -539,6 +540,9 @@ class LikeADragon(Egg):
     def outdoor(self, view):                             # the street, the yatai and the beach (not the karaoke or disco)
         return (view.get("eggscene") or "ramen") in ("ramen", "smoke", "street", "beach")
 
+    def starry(self, view):                              # Kamurocho and Okinawa: always night
+        return True
+
     def dress(self, k, view):
         k["hat"] = "kiryu_r" if k.get("look", 0) >= 0 else "kiryu_l"   # slicked back, away from its face
         if view.get("eggscene") == "beach":
@@ -549,7 +553,7 @@ class LikeADragon(Egg):
 
     def idle(self, st):
         view, mascot, base_y, frames = st.view, st.mascot, st.base_y, []
-        sc = view.get("eggscene") or "ramen"
+        sc, dog = view.get("eggscene") or "ramen", view.get("dog")
         for i in range(64):
             def f(d, i=i):
                 if sc == "karaoke":                                                     # singing his heart out
@@ -568,6 +572,8 @@ class LikeADragon(Egg):
                     draw_kamurocho(d, i, dim=True)
                     draw_yatai(d, i)
                     x = 40
+                    if dog:                                                             # your dog, asleep by the stool
+                        draw_dog(d, 0, GROUND, dog, "curl", 1, breathe=(i // 8) % 2)
                     lift = 16 <= i < 24 or 44 <= i < 52
                     slurp = 24 <= i < 32 or 52 <= i < 60
                     d.rectangle([x + 3 * S, GROUND - 6, x + 11 * S, GROUND - 4], fill=(60, 40, 30))   # the stool
@@ -616,6 +622,18 @@ class LikeADragon(Egg):
                     arm = (-1.5, 0) if throw else (1, 0) if pet and (i // 3) % 2 else (0.5, 0) if pet else (0, 0)
                     mascot(d, x, base_y + 2 + (1 if (i // 12) % 2 else 0), sit=True, look=-1, eyes=eyes, arm_dy=arm)
                     ball = None
+                    if dog:                                                             # your dog races the shiba for it
+                        dx_, pose, face = 50, "curl", 1                                 # (and never gets there first)
+                        if 12 <= i < 14:
+                            pose, face = "stand", -1
+                        elif 14 <= i < 24:
+                            dx_, pose, face = int(50 - (i - 14) / 9 * 44), "trot", -1
+                        elif 24 <= i < 26:
+                            dx_, pose = 6, "stand"
+                        elif 26 <= i < 38:
+                            dx_, pose = int(6 + (i - 26) / 11 * 44), "trot"
+                        draw_dog(d, dx_, dg, dog, pose, face, step=i, wag=i if pose != "curl" else 0,
+                                 breathe=(i // 8) % 2)
                     if i < 12 or i >= 38:                                               # napping by his side / back home
                         pose = "lie" if i < 12 or i >= 56 else "hop" if 50 <= i < 56 and i % 3 == 0 else "sit"
                         draw_shiba(d, home, dg, pose, 1, wag=i // 2 if pose != "lie" else i // 4)
@@ -644,6 +662,9 @@ class LikeADragon(Egg):
                 else:                                                                   # a smoke under the gate, and a cat
                     draw_kamurocho(d, i)
                     x = 70
+                    if dog:                                                             # your dog, sitting by; up when the cat comes
+                        cat_here = 16 <= i < 48
+                        draw_dog(d, 18, GROUND, dog, "stand" if cat_here else "sit", 1, wag=i if cat_here else i // 3)
                     puff = 10 <= i < 18 or 42 <= i < 50
                     cat_x = 250 - i * 6 if i < 16 else 154 if i < 48 else 154 + (i - 48) * 6
                     lift = -1.5 if puff else 0                                          # the hand up to his mouth

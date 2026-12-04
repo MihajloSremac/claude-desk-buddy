@@ -79,6 +79,7 @@ class Stage:
         if not main:
             return
         x, y, look, sit = a[0], a[1] + k.get("squish", 0), k.get("look", 0), k.get("sit", False)
+        drawing.head = head_top(a[0], a[1], sit, k.get("squish", 0), k.get("hat", ""), k.get("hat_dx", 0))
         if umb is None:
             umb = 3 if sky.get("kind") in RAINY else 0
         if umb:
@@ -96,13 +97,20 @@ class Stage:
             x = gx + off % 12
             d.line([x, GROUND, x + 5, GROUND], fill=TRACK, width=2)
 
-    def sweat(self, d, x, y, i):
-        view = self.view
-        if view["sweaty"]:
-            dy = (i * 3) % 18
-            d.rectangle([x + 14 * S + 2, y + dy, x + 14 * S + 5, y + dy + 6], fill=BLUE)
+    def sweat(self, d, x, y, i, look=1):
+        """A drop of sweat beading on the back of its head (clear of whatever it holds), running down, gone."""
+        if not self.view["sweaty"]:
+            return
+        k = i % SWEAT_LOOP
+        if k >= 12:
+            return                                       # (a moment before the next one)
+        dx = x + 2 * S - 4 if look >= 0 else x + 12 * S - 2
+        pixel_sprite(d, dx, y + S + int(max(0, k - 3) * 1.5), SWEAT_DROP[0] if k < 2 else SWEAT_DROP[1], SWEAT_C, 2)
 
 
+SWEAT_DROP = ([".b.", "bwb"], [".b.", "bwb", "bbb", ".b."])     # beading up, then a drop
+SWEAT_C = {"b": (110, 185, 255), "w": (225, 242, 255)}
+SWEAT_LOOP = 16
 DOG_GAP = 64                                          # how far behind the mascot your dog trots (px of path)
 
 
@@ -191,7 +199,7 @@ def working(st):
             if prop != "buddy":
                 front = arm[1] if face >= 0 else arm[0]
                 draw_prop(d, prop, x, y, face, dy=int(front * S), frame=i)
-            sweat(d, x, y, i)
+            sweat(d, x, y, i, face)
         frames.append((f, dur))
 
     def act(d, x, y, k):

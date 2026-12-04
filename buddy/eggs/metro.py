@@ -7,6 +7,7 @@ import re
 from buddy.config import W, mix
 from buddy.eggs.base import Egg
 from buddy.render.canvas import GROUND, P, S, SCENE_Y, pixel_sprite
+from buddy.render.dogs import draw_dog
 from buddy.render.mascot import OUTFITS, Outfit
 from buddy.render.moments import draw_backpack
 
@@ -275,6 +276,8 @@ class Metro(Egg):
         for i in range(n_m):
             def f(d, i=i):
                 draw_surface(d, i, n_m)
+                if st.view.get("dog"):                                                  # your dog, keeping it company
+                    draw_dog(d, 174, GROUND, st.view["dog"], "sit", -1, wag=i // 3)
                 fog = (min(0.75, i / 20) if i < 16 else max(0.0, 0.75 * (1 - (i - 16) / 9)) if i < 26
                        else 0.12 * (1 + math.sin(i / 3)))                               # misting up, wiped clear
                 look = -1 if 36 <= i <= 50 else 1                                       # turns to watch the crows

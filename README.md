@@ -277,8 +277,10 @@ fireflies on summer evenings. (Rain, snow and wind take over when they come.)
 Play one of these, or put on its soundtrack, and while Claude is idle the nap gives way to a scene of its
 own; while Claude works, the mascot wears the outfit (it beats any hat, and stands in for the headphones).
 The clock and weather move up to the top right corner, and in the outdoor scenes (the Metro surface, the
-streets of Kamurocho, the beach) the real rain, snow and fog fall on the scene too. They're homages drawn in the
-mascot's own pixel style, never the games' art.
+streets of Kamurocho, the beach) the real rain, snow and fog fall on the scene too (Kino's gig snows whenever
+the real weather isn't rain or a storm). The visitors come along:
+your dog sits by it out there and trots after it at work, the bird lands on its helmet or hair, and the UFO stops
+over the scene to beam something up. They're homages drawn in the mascot's own pixel style, never the games' art.
 
 ### Like a Dragon
 
@@ -288,10 +290,10 @@ mascot's own pixel style, never the games' art.
   <tr>
     <td align="center" width="33%"><img src="docs/egg-yakuza.gif" width="220"><br><sub><b>Karaoke night</b>: lyrics turning gold, rhythm circles, a mirror ball; he sways at the mic and belts out the chorus</sub></td>
     <td align="center" width="33%"><img src="docs/egg-yakuza-ramen.gif" width="220"><br><sub><b>Ramen at the yatai</b>: noren swaying, red lanterns, a steaming pot; he lifts the noodles and slurps, rain or not</sub></td>
-    <td align="center" width="33%"><img src="docs/egg-yakuza-smoke.gif" width="220"><br><sub><b>A smoke under the Kamurocho gate</b>: the arch of red bulbs, neon, billboards, and a stray cat</sub></td>
+    <td align="center" width="33%"><img src="docs/egg-yakuza-smoke.gif" width="220"><br><sub><b>A smoke under the Kamurocho gate</b>: the arch of red bulbs, neon, billboards, and a stray cat (your dog gets up when it comes)</sub></td>
   </tr>
   <tr>
-    <td align="center"><img src="docs/egg-yakuza-beach.gif" width="220"><br><sub><b>A night on the beach in Okinawa</b>: the orphanage on the hill, a shooting star, and fetch with a shiba</sub></td>
+    <td align="center"><img src="docs/egg-yakuza-beach.gif" width="220"><br><sub><b>A night on the beach in Okinawa</b>: the orphanage on the hill, a shooting star, and fetch with a shiba (your dog races it for the ball, and loses)</sub></td>
     <td align="center"><img src="docs/egg-yakuza-work.gif" width="220"><br><sub><b>At work</b>: the grey suit, crimson collar and slicked-back hair, the street dimly behind</sub></td>
     <td align="center"><img src="docs/egg-yakuza-beach-work.gif" width="220"><br><sub><b>...or on the beach</b>, in the aloha shirt and white trousers</sub></td>
   </tr>
@@ -310,7 +312,7 @@ mascot's own pixel style, never the games' art.
 
 <table>
   <tr>
-    <td align="center" width="50%"><img src="docs/egg-metro.gif" width="240"><br><sub>A ruined skyline with a snapped spire, a dead tree, a rusted wreck, the red M on a pole and crows overhead. It winds a hand-crank charger until its bulb glows, the rucksack and rifle on its back; the visor mists up and gets wiped. Out here, the rain falls on it.</sub></td>
+    <td align="center" width="50%"><img src="docs/egg-metro.gif" width="240"><br><sub>A ruined skyline with a snapped spire, a dead tree, a rusted wreck, the red M on a pole and crows overhead. It winds a hand-crank charger until its bulb glows, the rucksack and rifle on its back; the visor mists up and gets wiped. Out here, the rain falls on it and your dog keeps it company.</sub></td>
     <td align="center" width="50%"><img src="docs/egg-metro-work.gif" width="240"><br><sub>At work: the Spartan helmet with its red mark, the Ranger vest, field trousers tucked into boots, the rucksack and rifle, and МЕТРО over the ruins</sub></td>
   </tr>
 </table>
@@ -336,7 +338,7 @@ mascot's own pixel style, never the games' art.
 
 <table>
   <tr>
-    <td align="center" width="50%"><img src="docs/egg-kino.gif" width="240"><br><sub>On stage before a constructivist poster, a red guitar at the mic, the crowd holding up lighters</sub></td>
+    <td align="center" width="50%"><img src="docs/egg-kino.gif" width="240"><br><sub>On stage before a constructivist poster, a red guitar at the mic, the crowd holding up lighters. It's always snowing at this gig (or raining, or storming), never sunny or hot, and the scarf comes out</sub></td>
     <td align="center" width="50%"><img src="docs/egg-kino-work.gif" width="240"><br><sub>At work: the black jacket, the hair and a scarf (not on a hot day), КИНО in the corner behind everything</sub></td>
   </tr>
 </table>

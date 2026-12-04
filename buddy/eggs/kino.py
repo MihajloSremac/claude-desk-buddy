@@ -12,6 +12,7 @@ KINO_FONT = {"К": ["k...k", "k..k.", "kkk..", "k..k.", "k...k"], "И": ["k...k"
 
 
 POSTER = (190, 152, 100)
+COZY = ("rain", "storm", "hail", "freezing", "snow")      # real weather the gig keeps; anything else turns to snow
 
 
 def draw_kino_backdrop(d):
@@ -86,6 +87,17 @@ class Kino(Egg):
         k["hat"] = "hair"                                # thick black hair beats any hat
         if view["state"] != "idle":                     # at work, in his scarf unless it's a hot day
             k["scarf"] = (view.get("sky") or {}).get("temp") != "hot"     # (on stage: only when it's cold)
+
+    def outdoor(self, view):                             # an open-air gig in the winter
+        return True
+
+    def own_sky(self, sky):
+        """Always snowing, unless it's rain, a storm, hail or a cold fog out there: never sunny, never hot."""
+        sky = dict(sky or {"night": False, "wet": 0})
+        if sky.get("kind") in COZY or (sky.get("kind") == "fog" and sky.get("temp") == "cold"):
+            return {**sky, "temp": "" if sky.get("temp") == "hot" else sky.get("temp", ""), "sunny": False}
+        return {**sky, "kind": "snow", "level": 2, "wind": min(1, sky.get("wind", 0)), "temp": "cold",
+                "sunny": False, "wet": max(0.6, sky.get("wet", 0))}
 
     def idle(self, st):
         mascot, base_y, frames = st.mascot, st.base_y, []
