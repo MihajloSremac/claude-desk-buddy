@@ -123,7 +123,8 @@ Things worth knowing before they become a problem.
   napping line says what's waiting ("3 commits not pushed · 2h40"). Two hours count from the oldest such
   commit or change. Projects without a remote are left alone. Turn it off with `"uncommitted": false`.
 - **A full context:** past 85% of the context window the mascot carries a big backpack while it works, a hint
-  that the conversation will soon be compacted, so it's a good moment to wrap up or start fresh.
+  that the conversation will soon be compacted, so it's a good moment to wrap up or start fresh. (Not in the
+  easter egg scenes: those outfits carry their own gear.)
 
 ### Napping
 
@@ -307,8 +308,8 @@ style, never the games' art.
 
 <table>
   <tr>
-    <td align="center" width="50%"><img src="docs/egg-metro.gif" width="240"><br><sub>A ruined skyline with a snapped spire, a dead tree, a rusted wreck, the red M on a pole and crows overhead. The visor mists up and gets wiped.</sub></td>
-    <td align="center" width="50%"><img src="docs/egg-metro-work.gif" width="240"><br><sub>At work: the Spartan helmet with its red mark, the Ranger vest, the rifle slung on its back, and МЕТРО over the ruins</sub></td>
+    <td align="center" width="50%"><img src="docs/egg-metro.gif" width="240"><br><sub>A ruined skyline with a snapped spire, a dead tree, a rusted wreck, the red M on a pole and crows overhead. A rucksack with a bedroll on its back; the visor mists up and gets wiped.</sub></td>
+    <td align="center" width="50%"><img src="docs/egg-metro-work.gif" width="240"><br><sub>At work: the Spartan helmet with its red mark, the Ranger vest, the rifle slung over its rucksack, and МЕТРО over the ruins</sub></td>
   </tr>
 </table>
 

@@ -1,4 +1,4 @@
-"""Metro easter egg art: the Spartan helmet, the Ranger vest, the rifle, the surface, МЕТРО."""
+"""Metro easter egg art: the Spartan helmet, the Ranger vest, the rifle, the rucksack, the surface, МЕТРО."""
 
 import math
 import re
@@ -7,6 +7,7 @@ from buddy.config import W, mix
 from buddy.eggs.base import Egg
 from buddy.render.canvas import GROUND, P, S, SCENE_Y, pixel_sprite
 from buddy.render.mascot import OUTFITS, Outfit
+from buddy.render.moments import draw_backpack
 
 HELM, HELM_LIT, RIM, SNOUT = (72, 80, 66), (120, 128, 108), (160, 160, 150), (50, 54, 48)
 GLASS, GLASS_FOG, SPARTAN_RED = (28, 44, 48), (205, 212, 212), (200, 28, 28)
@@ -105,6 +106,24 @@ def draw_back_rifle(d, x, y, look):
     d.rectangle([tx - 1, y - 14, tx + 1, y - 10], fill=(58, 60, 62))
 
 
+RUCK = ((116, 108, 70), (86, 80, 52), (140, 132, 88))          # canvas khaki: body, pocket, flap
+BEDROLL, BEDROLL_TIE = (104, 108, 116), (52, 46, 36)
+
+
+def draw_rucksack(d, x, y, look, sit=False):
+    """A Ranger's rucksack on its back, a rolled blanket strapped across the top (y: the body's top, squish in)."""
+    draw_backpack(d, x, y, look, sit, cols=RUCK)
+    top = y + (2 if sit else 0) * S + 4
+    if look:
+        x0 = x + 2 * S - 21 if look > 0 else x + 12 * S - 3
+        x1 = x0 + 23
+    else:                                                        # face on: its ends peek out past the shoulders
+        x0, x1 = x + 2 * S - 5, x + 12 * S + 4
+    d.rounded_rectangle([x0, top - 9, x1, top - 2], 3, fill=BEDROLL)
+    for tx in (x0 + 5, x1 - 7):
+        d.rectangle([tx, top - 9, tx + 1, top - 2], fill=BEDROLL_TIE)
+
+
 def draw_ruins(d, col, tower=True, sign=True, base=None):
     """A ruined skyline: broken blocks, a tall spire snapped near the top, a red metro M on a pole."""
     base = GROUND - 1 if base is None else base
@@ -187,8 +206,11 @@ class Metro(Egg):
     def dress(self, k, view):
         k["hat"] = ""                                    # the helmet is the hat
 
-    def behind(self, d, view, x, y, k):                  # the rifle slung on its back, at work
-        if k.get("outfit") == "metro" and not k.get("sit") and view["state"] != "idle":
+    def behind(self, d, view, x, y, k):                  # the rucksack, and at work the rifle slung over it
+        if k.get("outfit") != "metro":
+            return
+        draw_rucksack(d, x, y, k.get("look", 0), k.get("sit", False))
+        if not k.get("sit") and view["state"] != "idle":
             draw_back_rifle(d, x, y, k.get("look", 0))
 
     def idle(self, st):
