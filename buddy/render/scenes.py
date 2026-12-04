@@ -98,19 +98,28 @@ class Stage:
             d.line([x, GROUND, x + 5, GROUND], fill=TRACK, width=2)
 
     def sweat(self, d, x, y, i, look=1):
-        """A drop of sweat beading on the back of its head (clear of whatever it holds), running down, gone."""
+        """A cartoon sweat drop on the back corner of its head (clear of whatever it holds): it beads up, swells,
+        hangs there, slides down the side of the head and drips off."""
         if not self.view["sweaty"]:
             return
         k = i % SWEAT_LOOP
-        if k >= 12:
+        if k >= 20:
             return                                       # (a moment before the next one)
-        dx = x + 2 * S - 4 if look >= 0 else x + 12 * S - 2
-        pixel_sprite(d, dx, y + S + int(max(0, k - 3) * 1.5), SWEAT_DROP[0] if k < 2 else SWEAT_DROP[1], SWEAT_C, 2)
+        side = -1 if look >= 0 else 1                    # the back of its head
+        rows = SWEAT_DROP[0] if k < 2 else SWEAT_DROP[1] if k < 4 else SWEAT_DROP[2]
+        w = len(rows[0]) * 2
+        dx = x + 2 * S - w // 2 - 1 if side < 0 else x + 12 * S - w // 2 + 1     # half off the edge: reads on dark too
+        dy = y + 2 + (0 if k < 10 else (k - 10) * 3 if k < 16 else 18 + (k - 16) * 7)
+        if k >= 16:
+            dx += side * (k - 15) * 2                     # dripping off, away from the body
+        pixel_sprite(d, dx + (w - len(rows[0]) * 2) // 2, dy + (14 - len(rows) * 2), rows, SWEAT_C, 2)
 
 
-SWEAT_DROP = ([".b.", "bwb"], [".b.", "bwb", "bbb", ".b."])     # beading up, then a drop
-SWEAT_C = {"b": (110, 185, 255), "w": (225, 242, 255)}
-SWEAT_LOOP = 16
+SWEAT_DROP = (["..o..", ".obo."],                                               # beading up
+              ["..o..", ".obo.", ".obo.", "..o.."],                             # swelling
+              ["..o..", ".obo.", "obwbo", "obwbo", "obbbo", "obbbo", ".ooo."])  # a fat drop, catching the light
+SWEAT_C = {"o": (36, 84, 170), "b": (120, 200, 255), "w": (240, 250, 255)}
+SWEAT_LOOP = 26
 DOG_GAP = 64                                          # how far behind the mascot your dog trots (px of path)
 
 
