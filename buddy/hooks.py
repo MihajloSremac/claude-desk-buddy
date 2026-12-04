@@ -219,6 +219,10 @@ def hook():
                 rec["reaction"] = r
                 if r["kind"] == "comeback":
                     rec["rough"] = False
+                cmd = str((ev.get("tool_input") or {}).get("command") or "")
+                if r["kind"] in ("party", "friday") and re.search(r"\bgit\b[^|;&]*?\bpush\b", cmd):
+                    from buddy.ci import watch_push     # the updater follows that commit's CI from here
+                    watch_push(cmd, ev.get("cwd"), now)
             if tool == "Bash" and not ev.get("is_interrupt"):
                 rec["fails"] = rec.get("fails", 0) + 1 if failed else 0
                 if rec["fails"] >= 3:

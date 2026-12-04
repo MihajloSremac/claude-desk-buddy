@@ -135,7 +135,8 @@ def render_base(view):
             tx += d.textlength(t, font=f11)
     # activity
     hc = {"needs_you": ORANGE, "limited": RED, "done": GREEN, "party": GREEN, "fresh": GREEN, "passed": GREEN,
-          "comeback": GREEN, "bug": YELLOW, "tableflip": RED, "rainstart": BLUE}.get(view["state"], CREAM)
+          "comeback": GREEN, "bug": YELLOW, "tableflip": RED, "rainstart": BLUE, "ci_passed": GREEN,
+          "ci_failed": RED}.get(view["state"], CREAM)
     if view.get("card"):                            # now playing: the cover, then title and artist
         art = music_art(view.get("music"))
         if art:
@@ -164,6 +165,10 @@ def render_base(view):
             continue
         if p > 0:
             d.rounded_rectangle([x0, y - 6, max(x0 + 6, x0 + (x1 - x0) * p // 100), y + 6], 3, fill=level_color(p))
+        proj = (view.get("pace") or [None, None])[i]
+        if proj:                                    # a tick where the pace so far lands by the reset (red: you'd hit it)
+            tx = min(x1, x0 + (x1 - x0) * proj // 100)
+            d.rectangle([tx - 1, y - 9, tx, y + 9], fill=RED if proj >= 100 else CREAM)
         d.text((192, y), f"{p}%", fill=CREAM, font=font(17), anchor="rm")
         if left:
             d.text((234, y), left, fill=SOFT, font=font(13, False), anchor="rm")

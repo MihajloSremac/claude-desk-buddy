@@ -148,3 +148,23 @@ def season_layer(d, view, n, L, frame_ms):
                     d.rectangle([x - 2, y, x + 3, y + 1], fill=FIREFLY_GLOW)
                     d.rectangle([x, y - 2, x + 1, y + 3], fill=FIREFLY_GLOW)
                 d.rectangle([x, y, x + 1, y + 1], fill=FIREFLY)
+
+
+PACK, PACK_DK, PACK_FLAP, STRAP = (132, 98, 62), (98, 72, 46), (166, 126, 82), (70, 52, 34)
+
+
+def draw_backpack(d, x, y, look, sit=False, squish=0, front=False, s=S):
+    """A bulging backpack for a nearly full context window: behind the body (front=False), then its straps over
+    the shoulders (front=True). It sits on the side the mascot faces away from; seen face on, on both."""
+    top = y + squish + (2 if sit else 0) * s + 4
+    sides = (-1,) if look > 0 else (1,) if look < 0 else (-1, 1)
+    for side in sides:
+        if front:                                             # a strap down the shoulder
+            sx = x + 2 * s + 3 if side < 0 else x + 12 * s - 6
+            d.rectangle([sx, top - 4, sx + 3, top + 2 * s], fill=STRAP)
+            continue
+        x0 = x + 2 * s - 20 if side < 0 else x + 12 * s - 2
+        d.rounded_rectangle([x0, top, x0 + 21, top + 5 * s], 4, fill=PACK)
+        d.rounded_rectangle([x0, top - 3, x0 + 21, top + 10], 4, fill=PACK_FLAP)      # the flap, stuffed shut
+        px = x0 + 2 if side < 0 else x0 + 12
+        d.rectangle([px, top + 3 * s, px + 7, top + 4 * s + 2], fill=PACK_DK)          # a side pocket

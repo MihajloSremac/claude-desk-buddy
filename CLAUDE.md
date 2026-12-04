@@ -56,6 +56,7 @@ outside.py (music playing, games running) ─ eggs/ ────────┤
 | `view.py` | `build_view()`: sessions + limits + weather + music/games → the view; `apply_outside()`, `occasion()` (hats) |
 | `weather.py` | `weather()` fetch and cache, `sky_for()` → `view["sky"]`, `busy_sky()` |
 | `outside.py` | `outside()`: polls media controls (`_media_windows` winrt / `_media_linux` playerctl) and `running_game()` |
+| `ci.py` | after a push: `watch_push` (hook, no network) → `ci_status` (updater, polls GitHub via `gh` or HTTPS) |
 | `moments.py` | now and then, from the clock alone: `rare_moment` (bird/ufo/star), `dog_visit`, `break_due`, `season` |
 | `eggs/` | one file per easter egg + `base.py` (the `Egg` hooks) + `__init__.py` (the registry, `egg_for_music`...) |
 | `render/canvas.py` | geometry (`S`, `GROUND`, `SCENE_Y`), `pixel_sprite`, `spark`, `draw_shadow` |
@@ -72,7 +73,7 @@ outside.py (music playing, games running) ─ eggs/ ────────┤
 
 State that lives between updates (all inside the updater process): `outside._outside` (polling), `yakuza._ROT`
 (scene rotation), `view._EGG_LOG`, `header._art` (cover cache), `fonts._fonts`, `view._stats_cache`. On disk:
-`recap.json` (the evening recap, once a day), `streak.json` (continuous work: tiredness and the break nudge).
+`recap.json` (the evening recap, once a day), `ci.json` (the push being followed), `streak.json` (continuous work: tiredness and the break nudge).
 
 ### Adding an easter egg
 
@@ -135,6 +136,12 @@ headphones. Preview: `preview idle egg=metro`, `preview idle music="Song|Artist"
   changes when one starts or ends. Never use `random` without a seed in drawing code: the same view must draw the
   same GIF (a test checks). Seasons only while napping (busy loops must stay small) and make the nap use the
   short loop, like rain. The break nudge and the recap are states (`stretch`, `recap`); Friday is a reaction.
+- CI: a push (Claude's, seen by the hook) is followed for up to 45 min; the result is a reaction (`ci_passed`,
+  `ci_failed`). `gh api` is used when installed (private repos), else HTTPS with GH_TOKEN/GITHUB_TOKEN, else
+  anonymous (public only, polled once a minute: 60 requests/hour). Any error ends the watch quietly (logged).
+- Heads-up: `view["pace"]` (where each limit lands by its reset, `pace_at_reset`) draws a tick on the bars;
+  `view["heavy"]` (context ≥ 85% while busy) puts a backpack on the mascot. Both are only set when they apply,
+  so older views render unchanged.
 - Hats: `occasion()` picks santa / newyear / pumpkin / birthday; the birthday is `"birthday": "MM-DD"` in
   `~/.claude/claude-screen.json` (personal, never in the repo). Same file: `"weather": "<town>"` (Open-Meteo).
 - Weather: `weather()` fetches Open-Meteo every 30 min (all states) and keeps `wet`, `last_rain`,

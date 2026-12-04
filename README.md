@@ -91,6 +91,30 @@ coffee.
   </tr>
 </table>
 
+### Heads-up
+
+Things worth knowing before they become a problem.
+
+<table>
+  <tr>
+    <td align="center" width="25%"><img src="docs/ci-watch.gif" width="180"><br><sub>After a push, it follows the CI...</sub></td>
+    <td align="center" width="25%"><img src="docs/ci-passed.gif" width="180"><br><sub>...and cheers when it passes</sub></td>
+    <td align="center" width="25%"><img src="docs/ci-failed.gif" width="180"><br><sub>or shows you which check failed</sub></td>
+    <td align="center" width="25%"><img src="docs/backpack.gif" width="180"><br><sub>Context nearly full, and the weekly limit on pace to run out</sub></td>
+  </tr>
+</table>
+
+- **CI after a push:** when Claude pushes, the updater follows that commit's checks on GitHub (GitHub Actions
+  or any other CI that reports there). While they run, the napping line says "CI running 3m"; when they finish
+  it cheers, or shows which check failed for a minute. Repositories without CI are left alone. For private
+  repositories it needs the [GitHub CLI](https://cli.github.com) signed in once (`gh auth login`); public ones
+  work without it. Only the commit's check results are read. Turn it off with `"ci": false`.
+- **Limit pace:** a tick on each limit bar shows where you'll be when it resets if you keep going at the pace
+  so far: white while there's room, red at the end of the bar when you're on track to run out. It appears once
+  a bit of the window has passed (the first moments say little).
+- **A full context:** past 85% of the context window the mascot carries a big backpack while it works, a hint
+  that the conversation will soon be compacted, so it's a good moment to wrap up or start fresh.
+
 ### Napping
 
 <table>
@@ -393,7 +417,8 @@ the keys that are already there and add any of these:
 - **`dogs`**: your dogs, one coat each: `"blue"` (grey-blue with a white chest), `"pied"` (white with grey-blue
   patches) or `"red"` (red with a white blaze). Leave it out for no dogs.
 - **`music`** / **`games`**: set to `false` to turn off the now-playing card or the game scenes.
-- **`breaks`** / **`recap`**: set to `false` to turn off the break every 30 minutes or the evening recap.
+- **`breaks`** / **`recap`** / **`ci`**: set to `false` to turn off the break every 30 minutes, the evening recap
+  or following CI after a push.
 
 <details>
 <summary><b>More about the weather</b></summary>

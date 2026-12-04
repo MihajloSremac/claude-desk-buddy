@@ -10,7 +10,7 @@ from buddy.render.frame import drawing
 from buddy.render.header import HELPER
 from buddy.render.dogs import draw_dog
 from buddy.render.mascot import PROP_COLORS, draw_mascot, draw_prop, prop_rows
-from buddy.render.moments import bird_on_head, draw_shooting_star, draw_ufo, head_top
+from buddy.render.moments import bird_on_head, draw_backpack, draw_shooting_star, draw_ufo, head_top
 from buddy.render.scenery import (
     BUG_COLORS, BUG_LEGS, BUG_SPRITE, DUST_FADE, DUST_SPECKS, draw_calendar, draw_confetti, draw_hourglass,
     draw_tumbleweed, draw_wall, hop_squish, make_confetti, walk_plan,
@@ -63,7 +63,12 @@ class Stage:
                 k["arms"], k["legs"] = ("up" if t < 4 else "down"), 0
         if main and view.get("egg") in EGGS:
             EGGS[view["egg"]].behind(d, view, a[0], a[1] + k.get("squish", 0), k)    # what it carries on its back
+        heavy = main and view.get("heavy") and not view.get("egg")             # context nearly full: a backpack
+        if heavy:
+            draw_backpack(d, a[0], a[1], k.get("look", 0), k.get("sit", False), k.get("squish", 0))
         draw_mascot(d, *a, **k)
+        if heavy:
+            draw_backpack(d, a[0], a[1], k.get("look", 0), k.get("sit", False), k.get("squish", 0), front=True)
         if not main:
             return
         x, y, look, sit = a[0], a[1] + k.get("squish", 0), k.get("look", 0), k.get("sit", False)
@@ -686,7 +691,8 @@ def recap(st):
 SCENES = {"working": working, "thinking": thinking, "needs_you": needs_you, "done": done, "party": party,
           "bug": bug, "compacting": compacting, "tableflip": tableflip, "rainstart": weather_turned,
           "snowstart": weather_turned, "passed": tests_passed, "comeback": tests_passed, "fresh": fresh,
-          "stretch": take_a_break, "friday": friday_push, "recap": recap}
+          "stretch": take_a_break, "friday": friday_push, "recap": recap,
+          "ci_passed": tests_passed, "ci_failed": bug}
 
 
 def scene_frames(view):

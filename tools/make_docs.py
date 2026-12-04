@@ -77,6 +77,11 @@ STATES = [  # file, state, headline, detail, prop, extra view fields
      {"sky": sky("clear", temp="hot", sunny=True), "sweaty": True}),
     ("wx-stars", "idle", "Napping since 19:40", "Today: 3 sessions · 212 tools · 96k tok", "",
      {**nap("moon", 4, sky=sky("clear", night=True, sunny=False)), "clock": "21:30"}),
+    # heads-ups (README "Heads-up" section)
+    ("ci-passed", "ci_passed", "CI passed!", "4 checks · you/desk-buddy", "", {}),
+    ("ci-failed", "ci_failed", "CI failed", "test (ubuntu) · you/desk-buddy", "", {}),
+    ("backpack", "working", "Editing app.py", "~/projects/desk-buddy", "pencil",
+     {"trail": TRAIL, "ctx": 91, "heavy": True, "pace": [86, 118]}),
     # now and then (README "Now and then" section)
     ("friday", "friday", "Pushed on a Friday?!", "git push origin main", "", {}),
     ("break", "stretch", "Time for a break", "30 min of work · stretch, sip water", "", {}),
@@ -218,6 +223,8 @@ def moment_clips():
         v["dots"] = []
         n = len(scene_frames(v))
         scaled_gif(v, OUT / f"{name}.gif", keep=(int(n * t0), int(n * t1)))
+    v = view("idle", "Napping since 14:20", "CI running 3m · you/desk-buddy", **nap("partly", 9))
+    scaled_gif(v, OUT / "ci-watch.gif", keep=(0, 40))         # (the napping line is the point here)
 
 
 def made_up_cover():

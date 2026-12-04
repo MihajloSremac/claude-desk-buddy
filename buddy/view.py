@@ -9,6 +9,7 @@ from pathlib import Path
 
 import re
 
+from buddy.ci import ci_status, running_text
 from buddy.config import CONFIG, LAST_SEEN, STATE_DIR, STATUS, _load, _write_json, log
 from buddy.eggs import EGGS, egg_for_music
 from buddy.hooks import REACTION_SECS, REST_SECS, SESSIONS, STREAK, WEATHER_REACTION_SECS
@@ -162,6 +163,9 @@ def build_view(now=None, extra_reaction=None):
         if now - ts < WEATHER_REACTION_SECS and (not reaction or ts > reaction["ts"]):
             reaction = {"kind": kind, "text": text, "detail": "in " + str(cfg.get("weather", "")).split(",")[0],
                         "ts": ts, "secs": WEATHER_REACTION_SECS}
+    ci = ci_status(now) if cfg.get("ci", True) is not False else None
+    if ci and ci["kind"] != "running" and (not reaction or ci["ts"] > reaction["ts"]):
+        reaction = ci                                           # "CI passed!" / "CI failed"
     for r in sessions:
         x = r.get("reaction")
         if x and now - x.get("ts", 0) < REACTION_SECS and (not reaction or x["ts"] > reaction["ts"]):
@@ -176,6 +180,8 @@ def build_view(now=None, extra_reaction=None):
 
     if state == "idle":
         detail = today_stats() or detail or "zzz"
+    if ci and ci["kind"] == "running" and state in ("idle", "done"):
+        detail = running_text(ci, now)                          # "CI running 2m · you/repo"
 
     p5, p7 = bars[0][1], bars[1][1]
     limit, lim_napping, days_left = "", False, 0
@@ -234,6 +240,11 @@ def build_view(now=None, extra_reaction=None):
             "date": time.strftime("%a %d %b", time.localtime(now)) if napping_now else ""}
     if summary:
         view["recap"] = summary
+    pace = [pace_at_reset(p5, five, 5 * 3600, now), pace_at_reset(p7, week, 7 * 86400, now)]
+    if any(pace):
+        view["pace"] = pace                                     # where each limit is heading by its reset
+    if (ctx or 0) >= HEAVY_CTX and state in ("working", "thinking"):
+        view["heavy"] = True                                    # the context is nearly full: a big backpack
     # now and then: a bird, a UFO, a shooting star; one of your dogs; the season (buddy/moments.py)
     nap_scene = state == "idle" and not lim_napping and not music
     calm = not sky or (sky["kind"] not in RAINY + ("snow", "fog") and not sky["wind"])
@@ -255,6 +266,22 @@ def build_view(now=None, extra_reaction=None):
         view["eggscene"] = scene
     apply_outside(view, music, egg, game[1] if game else "")
     return view, meta
+
+
+HEAVY_CTX = 85
+
+
+def pace_at_reset(p, lim, window, now):
+    """Where usage lands by the window's reset at the pace so far (in %), or None this early in the window
+    (too little to go on) or when it isn't heading past where it is."""
+    reset = lim.get("resets_at")
+    if p is None or not reset:
+        return None
+    elapsed = window - (float(reset) - now)
+    if elapsed < window * 0.15 or p < 5:
+        return None
+    proj = int(round(p * window / elapsed))
+    return proj if proj >= p + 5 else None
 
 
 def prop_for(tool):

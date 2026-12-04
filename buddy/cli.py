@@ -72,6 +72,8 @@ def preview(state=None, extras=()):
         elif k == "music":                              # music=Song|Artist
             t, _, a = v.partition("|")
             music = {"title": t, "artist": a, "art": ""}
+        elif k == "pace":                               # pace=80,120: where each limit lands by its reset
+            view[k] = [int(x) if x.isdigit() else None for x in v.split(",")]
         elif k == "egg":                                # egg=<a key in buddy/eggs: metro, yakuza...>
             egg = v
         elif k == "weather":                            # weather=rain:7
