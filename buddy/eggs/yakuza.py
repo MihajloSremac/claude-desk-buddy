@@ -1,14 +1,14 @@
 """Like a Dragon easter egg art: Kamurocho, the karaoke room, the ramen yatai, the Okinawa beach,
-the shiba, Kiryu's colours, and which scene shows when."""
+the disco, the shiba, Kiryu's colours (and Majima's), and which scene shows when."""
 
 import math
 import re
 
-from buddy.config import BG, CREAM, DIM, W, mix
+from buddy.config import BG, CREAM, DIM, ORANGE, W, mix
 from buddy.eggs.base import Egg
 from buddy.render.canvas import GROUND, NOTE_ROWS, S, SCENE_Y, pixel_sprite
 from buddy.render.fonts import font
-from buddy.render.mascot import HATS, OUTFITS, Outfit
+from buddy.render.mascot import HAT_COLORS, HATS, OUTFITS, Outfit, draw_mascot
 
 SUIT, SHIRT = (172, 172, 180), (175, 25, 40)        # Kiryu: grey suit, crimson shirt
 
@@ -95,8 +95,8 @@ def draw_kamurocho(d, i, dim=False):
             d.rectangle([rx, GROUND - 2, rx + 6, GROUND - 2], fill=c(col, 0.45))
 
 
-YAKUZA_IDLE = ("ramen", "smoke", "karaoke", "beach")   # idle scenes, taking turns
-YAKUZA_BACK = ("street", "ramen", "karaoke", "beach")  # dimmed behind the mascot while it works (same slots)
+YAKUZA_IDLE = ("ramen", "smoke", "karaoke", "beach", "disco")   # idle scenes, taking turns
+YAKUZA_BACK = ("street", "ramen", "karaoke", "beach", "disco")  # dimmed behind the mascot while it works (same slots)
 YAKUZA_EVERY = 600                               # seconds per scene
 CAT = (["k.k......", "kkk.....t", "kkkkkkkkt", ".kkkkkkk.", ".k.k.k.k."],      # a stray cat walking (facing left)
        ["k.k......", "kkk......", "kkkkkkkkt", ".kkkkkkkt", "k.k...k.k"])
@@ -272,6 +272,152 @@ def draw_okinawa_beach(d, i, dim=False):
                     fill=c((118, 116, 156)))
 
 
+TILES = ((250, 214, 90), (235, 45, 70), (170, 70, 230), (235, 45, 70))   # yellow, red, purple, red
+GROUT, WOOD, WOOD_LIT = (44, 14, 44), (104, 50, 34), (150, 82, 50)
+SIGN_PINK, SIGN_GLOW = (255, 110, 200), (120, 30, 90)
+FLOOR_TOP = GROUND - 20                                           # the dance floor: three rows of tiles
+FLOOR_ROWS = ((FLOOR_TOP, FLOOR_TOP + 4), (FLOOR_TOP + 6, FLOOR_TOP + 11), (FLOOR_TOP + 13, GROUND - 1))
+
+
+def _chevrons(d, c, x0, x1, y0, y1):
+    """Gold chevrons on the wall behind the floor, like rooftops stacked up (clipped to the panel)."""
+    cx, gold = (x0 + x1) // 2, c((128, 98, 44))
+    for top in range(y0 - (x1 - x0) // 2, y1, 7):
+        pts = []
+        for dx in range(0, (x1 - x0) // 2 + 1):
+            y = top + dx
+            if y0 <= y <= y1:
+                pts += [(cx - dx, y), (cx + dx, y)]
+        if pts:
+            d.point(pts, fill=gold)
+
+
+def draw_disco(d, i, dim=False):
+    """A disco on a Friday night: a floor of lit tiles rippling out from the middle on every beat, a red neon
+    arch over gold chevrons, wooden pillars, a chase of bulbs along the edge of the floor, the FRIDAY NIGHT sign."""
+    c = _dim(0.62 if dim else 0.0)
+    beat = 0 if dim else i // 4
+    d.rectangle([0, SCENE_Y, W, GROUND - 1], fill=c((54, 20, 58)))                # a plum wall: the black suit shows
+    _chevrons(d, c, 44, 196, SCENE_Y + 22, FLOOR_TOP - 4)
+    for px in (6, 220):                                          # wooden pillars at the sides
+        d.rectangle([px, SCENE_Y, px + 13, FLOOR_TOP - 1], fill=c(WOOD))
+        d.rectangle([px + 3, SCENE_Y, px + 4, FLOOR_TOP - 1], fill=c(WOOD_LIT))
+        d.rectangle([px - 2, FLOOR_TOP - 5, px + 15, FLOOR_TOP - 1], fill=c(WOOD_LIT))
+    arch = [(int(32 + 176 * k / 40), SCENE_Y + 20 + int(18 * (2 * k / 40 - 1) ** 2)) for k in range(41)]
+    arch = [(32, FLOOR_TOP - 3)] + arch + [(208, FLOOR_TOP - 3)]   # a neon tube, down to the floor at both ends
+    d.line(arch, fill=c((120, 20, 40)), width=4)
+    d.line(arch, fill=c((255, 80, 80)), width=2)
+    for k, bx in enumerate(range(24, 218, 6)):                   # bulbs along the edge of the floor, chasing
+        lit = dim or (k + beat) % 3 == 0
+        d.rectangle([bx, FLOOR_TOP - 3, bx + 1, FLOOR_TOP - 2], fill=c((255, 226, 150) if lit else (120, 90, 60)))
+    for row, (y0, y1) in enumerate(FLOOR_ROWS):
+        d.rectangle([0, y0 - 1, W, y1], fill=c(GROUT))
+        for col in range(20):                                    # the tiles: rings of colour moving outwards
+            ring = abs(col * 2 - 19) // 2
+            d.rectangle([col * 12 + 1, y0, col * 12 + 11, y1], fill=c(TILES[(ring - beat + row) % 4]))
+    on = dim or i % 32 not in (21, 23)                           # the sign: one word stutters now and then
+    for word, wx, lit in (("FRIDAY", 117, True), ("NIGHT", 123, on)):
+        anchor = "rm" if wx < 120 else "lm"
+        for gx, gy in ((-1, 0), (1, 0), (0, -1), (0, 1)):
+            d.text((wx + gx, SCENE_Y + 9 + gy), word, fill=c(SIGN_GLOW), font=font(11), anchor=anchor)
+        d.text((wx, SCENE_Y + 9), word, fill=c(SIGN_PINK if lit else (110, 50, 90)), font=font(11), anchor=anchor)
+    if not dim:                                                  # light off the floor glinting in the air
+        for k in range(6):
+            v = (beat * 7 + k * 13) * 2654435761 & 0xFFFF
+            sx, sy = 24 + v % 192, SCENE_Y + 24 + (v >> 8) % 36
+            d.rectangle([sx, sy, sx + 1, sy + 1], fill=(255, 250, 230))
+
+
+DISCO_WHITE, DISCO_SHIRT, DISCO_COLLAR = (238, 234, 226), (205, 118, 40), (240, 150, 60)
+MAJIMA_SUIT, MAJIMA_LAPEL, MAJIMA_SHIRT = (30, 30, 36), (70, 70, 84), (240, 238, 232)
+
+
+class _DiscoSuit(Outfit):
+    jacket = trousers = DISCO_WHITE  # a white double-breasted suit over an orange shirt, its collar out wide
+    shoes = (196, 192, 184)
+
+    def body(self, m):
+        cell = m.cell
+        cell(5, m.top + 3, DISCO_SHIRT, 4, 1)
+        cell(6, m.top + 4, DISCO_SHIRT, 2, 1)
+        cell(3.5, m.top + 3, DISCO_COLLAR, 1.5, 0.5); cell(9, m.top + 3, DISCO_COLLAR, 1.5, 0.5)
+        for bx in (5, 8.5):                                      # two rows of buttons
+            for by in (4.6, 5.6):
+                cell(bx, m.top + by, (60, 50, 50), 0.5, 0.5)
+
+
+class _Majima(Outfit):
+    jacket = trousers = MAJIMA_SUIT  # a black suit and an open white shirt, an eyepatch and a ponytail
+    shoes = (12, 12, 14)
+
+    def body(self, m):
+        cell = m.cell
+        cell(5, m.top + 3, MAJIMA_SHIRT, 4, 1)
+        cell(6, m.top + 4, MAJIMA_SHIRT, 2, 1)
+        cell(4.5, m.top + 3, MAJIMA_LAPEL, 0.5, 2); cell(9, m.top + 3, MAJIMA_LAPEL, 0.5, 2)
+
+    def face(self, m):               # the eyepatch over his left eye, its strap across the forehead
+        ex, ey = 8 + m.look, m.top + 1
+        m.cell(ex - 0.25, ey, (14, 14, 16), 1.75, 2)
+        x0, y0 = m.x + (ex - 0.25) * m.s, m.oy + ey * m.s
+        m.d.line([(x0, y0 + 1), (x0 - 2 * m.s, m.oy + m.top * m.s)], fill=(14, 14, 16), width=1)
+
+    def finish(self, m):             # the ponytail, down the back of his head
+        if not m.look:
+            return
+        s, y0 = m.s, m.oy + m.top * m.s
+        px = m.x + 12 * s - s // 3 if m.look < 0 else m.x + s + s // 3
+        m.d.rectangle([px, y0 - 2, px + s - 1, y0 + 3 * s], fill=HAT_COLORS["J"])
+        m.d.rectangle([px, y0 + s - 1, px + s - 1, y0 + s], fill=(130, 130, 145))      # the tie
+
+
+OUTFITS["disco"], OUTFITS["majima"] = _DiscoSuit(), _Majima()
+_MAJIMA_HAIR = ['....................', '......JJJJJJJJJ.....', '...JJJJhhhJJJJJJJ...', '..JJJJJJJJhhhJJJJJJ.',
+                '.JJJJJJJJJJJJJJJJJJJ', '.J................JJ']
+HATS.update({"majima_l": (0, _MAJIMA_HAIR, 2), "majima_r": (0, [r[::-1] for r in _MAJIMA_HAIR], 2)})
+
+
+def _point(d, x, y, side, col, s=S):
+    """An arm thrown up and out at a slant, the finger pointing at the sky (side 1: the right arm)."""
+    sx = x + 14 * s if side > 0 else x - s
+    hx = x + 15 * s if side > 0 else x - 2 * s
+    d.rectangle([sx, y + 1 * s, sx + s - 1, y + 2 * s - 1], fill=col)
+    d.rectangle([hx, y, hx + s - 1, y + s - 1], fill=col)
+    d.rectangle([hx + (2 if side > 0 else 1), y - 5, hx + (4 if side > 0 else 3), y - 1], fill=ORANGE)
+
+
+DANCE_S = 4                                                       # the dancers: two-thirds size, the floor wide
+DANCE_FEET = GROUND - 6                                           # standing on the middle row of tiles
+DANCE_X = (40, 144)                                               # Kiryu, Majima
+
+
+def disco_moves(i):
+    """Both dancers' moves at frame i of 64 (16 beats of 4 frames), as Kiryu's: (dx, dy, kw, point). Majima
+    mirrors them. Four bars: the point, the low step, a spin with the arms up, then face to face."""
+    b, sub = divmod(i, 4)
+    bar, bb = divmod(b, 4)
+    kw, point, dx, dy = {"look": 1}, False, 0, 0
+    if bar == 0:                                                 # the point: up on the beat, down to the hip
+        point = bb % 2 == 0
+        kw.update(legs=1 if point else 0, arm_dy=(1, -1) if point else (0, 0), eyes="open")
+        dx = (0, -2, 0, 2)[bb] if not point else 0
+    elif bar == 1:                                               # low and slinky: knees bent, stepping in
+        dx = (0, 3, 6, 3)[bb]
+        kw.update(squish=4, legs="ab"[bb % 2] if sub < 2 else "p", arm_dy=(0.5, -0.5) if bb % 2 else (-0.5, 0.5),
+                  eyes="closed" if bb == 2 else "open")
+    elif bar == 2:                                               # a spin, arms up, a hop on the beat
+        kw.update(look=(1, 0, -1, 0)[(i // 2) % 4], arms="up", eyes="happy")
+        dy = -2 if sub == 0 else 0
+    else:                                                        # face to face, elbows out, then the last point
+        if bb < 3:
+            dx = (2, 4, 6)[bb]
+            kw.update(arms="half", legs="p" if sub < 2 else 0, squish=-2 if sub < 2 else 0, arm_dy=(0, -0.5))
+        else:
+            point = True
+            kw.update(legs=1, arm_dy=(1, -1), eyes="happy")
+    return dx, dy, kw, point
+
+
 SHIBA, SHIBA_DARK, SHIBA_CREAM = (222, 140, 58), (170, 96, 38), (248, 228, 196)
 
 
@@ -372,7 +518,8 @@ class _Aloha(Outfit):
 OUTFITS["yakuza"], OUTFITS["okinawa"] = _Suit(), _Aloha()
 
 SCENE_LINES = {"karaoke": "Kamurocho · karaoke night", "ramen": "Kamurocho · a late bowl of ramen",
-               "smoke": "Kamurocho · a quiet smoke", "beach": "Okinawa · a quiet night on the beach"}
+               "smoke": "Kamurocho · a quiet smoke", "beach": "Okinawa · a quiet night on the beach",
+               "disco": "Kamurocho · Friday night at the disco"}
 
 
 class LikeADragon(Egg):
@@ -393,6 +540,8 @@ class LikeADragon(Egg):
         k["hat"] = "kiryu_r" if k.get("look", 0) >= 0 else "kiryu_l"   # slicked back, away from its face
         if view.get("eggscene") == "beach":
             k["outfit"] = "okinawa"                      # Okinawa: the aloha shirt and white trousers
+        elif view.get("eggscene") == "disco":
+            k["outfit"] = "disco"                        # the disco: the white suit
         k["scarf"] = False                               # Kiryu doesn't do scarves
 
     def idle(self, st):
@@ -439,6 +588,21 @@ class LikeADragon(Egg):
                             d.line([(tip[0] + k, tip[1]), (bx + 4 + k * 3, by)], fill=(240, 205, 90))
                     if slurp:
                         d.text((x + 14 * S - 2, base_y + 2 * S + 6), "~", fill=CREAM, font=font(12), anchor="mm")
+                elif sc == "disco":                                                     # dancing with Majima
+                    draw_disco(d, i)
+                    dx, dy, kw, point = disco_moves(i)
+                    y = DANCE_FEET - 10 * DANCE_S + dy
+                    for who, x, look in (("disco", DANCE_X[0] + dx, kw["look"]), ("majima", DANCE_X[1] - dx, -kw["look"])):
+                        k = dict(kw, look=look, s=DANCE_S, outfit=who)
+                        if who == "majima":                                             # Majima mirrors him
+                            k["arm_dy"] = tuple(reversed(kw.get("arm_dy", (0, 0))))
+                            k["hat"] = "majima_r" if look > 0 else "majima_l"
+                        else:
+                            k["hat"] = "kiryu_r" if look >= 0 else "kiryu_l"
+                        draw_mascot(d, x, y, **k)
+                        if point:
+                            _point(d, x, y + k.get("squish", 0), look, DISCO_WHITE if who == "disco" else MAJIMA_SUIT,
+                                   DANCE_S)
                 elif sc == "beach":                                                     # Okinawa: sitting on the beach at night
                     draw_okinawa_beach(d, i)
                     x, home, dg = 140, 106, GROUND - 3                                  # Kiryu, the dog's spot, its paws
@@ -499,7 +663,7 @@ class LikeADragon(Egg):
                     tail = "t" if walking or (i // 4) % 2 else "."
                     pixel_sprite(d, cat_x, GROUND - 15, [r.replace("t", tail) for r in rows],
                                  {"k": (205, 190, 168), "t": (205, 190, 168)}, 3)
-            frames.append((f, 150 if sc == "beach" else 120))
+            frames.append((f, 150 if sc == "beach" else 120))         # the disco: 125 beats a minute
         return frames
 
     def backdrop(self, d, view, n):                      # a dim Kamurocho (or the beach) behind it
@@ -508,6 +672,8 @@ class LikeADragon(Egg):
             draw_karaoke_room(d, n, dim=True)
         elif back == "beach":
             draw_okinawa_beach(d, n, dim=True)
+        elif back == "disco":
+            draw_disco(d, n, dim=True)
         else:
             draw_kamurocho(d, n, dim=True)
             if back == "ramen":

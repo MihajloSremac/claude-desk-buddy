@@ -279,7 +279,7 @@ style, never the games' art.
 
 ### Like a Dragon
 
-*Four nights out as Kiryu: each time the theme starts it picks one at random, then moves on every ten minutes.*
+*Five nights out as Kiryu: each time the theme starts it picks one at random, then moves on every ten minutes.*
 
 <table>
   <tr>
@@ -291,6 +291,11 @@ style, never the games' art.
     <td align="center"><img src="docs/egg-yakuza-beach.gif" width="220"><br><sub><b>A night on the beach in Okinawa</b>: the orphanage on the hill, a shooting star, and fetch with a shiba</sub></td>
     <td align="center"><img src="docs/egg-yakuza-work.gif" width="220"><br><sub><b>At work</b>: the grey suit, crimson collar and slicked-back hair, the street dimly behind</sub></td>
     <td align="center"><img src="docs/egg-yakuza-beach-work.gif" width="220"><br><sub><b>...or on the beach</b>, in the aloha shirt and white trousers</sub></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/egg-yakuza-disco.gif" width="220"><br><sub><b>Friday night at the disco</b>: Kiryu in the white suit and Majima in black dance face to face, the floor lighting up on every beat</sub></td>
+    <td align="center"><img src="docs/egg-yakuza-disco-work.gif" width="220"><br><sub><b>...or at work on the dance floor</b>, still in the white suit</sub></td>
+    <td></td>
   </tr>
 </table>
 

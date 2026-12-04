@@ -19,7 +19,7 @@ STATES = ("working", "thinking", "needs_you", "done", "idle", "party", "passed",
           "compacting", "fresh", "limited", "rainstart", "snowstart", "stretch", "friday", "recap",
           "ci_passed", "ci_failed")
 STORM = {"kind": "storm", "level": 2, "wind": 2, "temp": "cold", "night": False, "sunny": False, "wet": 0.5}
-SCENES = {"yakuza": ("karaoke", "ramen", "smoke", "beach", "street")}
+SCENES = {"yakuza": ("karaoke", "ramen", "smoke", "beach", "street", "disco")}
 
 
 class Render(unittest.TestCase):
