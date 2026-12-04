@@ -265,6 +265,7 @@ def hook():
         return
     cwd = ev.get("cwd") or ""
     rec.update({"state": state, "headline": head, "detail": detail, "project": os.path.basename(cwd.rstrip("/")),
+                "cwd": cwd,
                 "tool": ev.get("tool_name", "") if kind == "PreToolUse" else "", "ts": now})
     rec.setdefault("started", now)
     _write_json(path, rec)

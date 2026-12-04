@@ -15,6 +15,7 @@ from buddy.eggs import EGGS, egg_for_music
 from buddy.hooks import REACTION_SECS, REST_SECS, SESSIONS, STREAK, WEATHER_REACTION_SECS
 from buddy.moments import break_due, dog_visit, rare_moment, season
 from buddy.outside import outside
+from buddy.uncommitted import PILE_SECS, age_text, pile_size, pile_text, uncommitted
 from buddy.weather import RAINY, WEATHER_FILE, sky_for, weather
 
 
@@ -243,6 +244,12 @@ def build_view(now=None, extra_reaction=None):
     weekly_pace = pace_at_reset(p7, week, 7 * 86400, now)
     if weekly_pace:
         view["pace"] = [None, weekly_pace]                      # where the weekly limit is heading by its reset
+    if not egg and cfg.get("uncommitted", True) is not False and state in ("working", "thinking", "done", "idle"):
+        u = uncommitted(rec.get("cwd"), now)                    # work not on the remote for hours: a pile of papers
+        if u and now - u["since"] >= PILE_SECS:
+            view["pile"] = pile_size(u)
+            if state == "idle" and not (ci and ci["kind"] == "running") and not view.get("card"):
+                view["detail"] = f"{pile_text(u)} · {age_text(now - u['since'])}"
     if (ctx or 0) >= HEAVY_CTX and state in ("working", "thinking"):
         view["heavy"] = True                                    # the context is nearly full: a big backpack
     # now and then: a bird, a UFO, a shooting star; one of your dogs; the season (buddy/moments.py)

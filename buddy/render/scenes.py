@@ -13,7 +13,7 @@ from buddy.render.mascot import PROP_COLORS, draw_mascot, draw_prop, prop_rows
 from buddy.render.moments import bird_on_head, draw_backpack, draw_shooting_star, draw_ufo, head_top
 from buddy.render.scenery import (
     BUG_COLORS, BUG_LEGS, BUG_SPRITE, DUST_FADE, DUST_SPECKS, draw_calendar, draw_confetti, draw_hourglass,
-    draw_tumbleweed, draw_wall, hop_squish, make_confetti, walk_plan,
+    draw_paper_pile, draw_tumbleweed, draw_wall, hop_squish, make_confetti, walk_plan,
 )
 from buddy.render.sky import RAIN_C, SCARE, SNOW_C, SPLASH, draw_breath, draw_umbrella, puddle_spans
 from buddy.weather import RAINY, busy_sky
@@ -151,6 +151,8 @@ def working(st):
         def f(d, i=i, x=x, dr=dr, kind=kind, k=k, face=face, legs=legs, bob=bob, arm=arm, eyes=eyes,
               yawn=yawn, dust=dust):
             ground(d)
+            if view.get("pile"):                              # uncommitted work, piling up where it turns round
+                draw_paper_pile(d, 2, view["pile"], i)
             for age, fx, kd, alt, wet in dust:                # specks kicked up behind the heel (splashes in a puddle)
                 col = (SPLASH if wet else DUST_FADE)[age]
                 for n, (ddx, ddy, size) in enumerate(DUST_SPECKS):
@@ -236,6 +238,8 @@ def thinking(st):
             ground(d)
             if view.get("dog"):                               # sitting by, looking up at it
                 draw_dog(d, mx_c - 44, GROUND, view["dog"], "sit", 1, wag=i // 3)
+            if view.get("pile"):
+                draw_paper_pile(d, mx_c + 14 * S + 30, view["pile"], i)
             mascot(d, mx_c, base_y + bob, eyes="blink" if i % 24 == 17 else "up", look=1, yawn=yawn)
             for k in range(dots):
                 r = 3 + k * 2
@@ -277,6 +281,8 @@ def done(st):
 
         def f(d, h=h, i=i, sq=sq):
             ground(d)
+            if st.view.get("pile"):
+                draw_paper_pile(d, mx_c + 14 * S + 30, st.view["pile"], i)
             draw_shadow(d, mx_c + 7 * S, h)
             mascot(d, mx_c, base_y - h, eyes="happy", arms="up" if h else "down", squish=sq)
             for k, (sx, sy) in enumerate(((mx_c - 14, base_y + 6), (mx_c + 14 * S + 10, base_y - 2), (mx_c + 20, base_y - 10))):
@@ -583,6 +589,8 @@ def napping(st):
                 mascot(d, ix, base_y - 2, sit=True, arms="up", yawn=True)
             else:
                 mascot(d, ix, base_y + breathe, sit=True, eyes="peek" if peek else "closed", look=look)
+            if view.get("pile") and not lim:                  # uncommitted work, piling up beside it
+                draw_paper_pile(d, 216, view["pile"], i)
             if dog and not lim:                               # curled up beside it, head towards it
                 draw_dog(d, 198, GROUND, dog, "curl", -1, breathe=breathe, wag=i if peek or stretch else 0)
             if peek or stretch or (drawing.flash is not None and 0 <= i - drawing.flash < len(SCARE)):

@@ -57,6 +57,7 @@ outside.py (music playing, games running) ─ eggs/ ────────┤
 | `weather.py` | `weather()` fetch and cache, `sky_for()` → `view["sky"]`, `busy_sky()` |
 | `outside.py` | `outside()`: polls media controls (`_media_windows` winrt / `_media_linux` playerctl) and `running_game()` |
 | `ci.py` | after a push: `watch_push` (hook, no network) → `ci_status` (updater, polls GitHub via `gh` or HTTPS) |
+| `uncommitted.py` | work not on the remote (unpushed commits, uncommitted files) in the session's `cwd` → `view["pile"]` |
 | `moments.py` | now and then, from the clock alone: `rare_moment` (bird/ufo/star), `dog_visit`, `break_due`, `season` |
 | `eggs/` | one file per easter egg + `base.py` (the `Egg` hooks) + `__init__.py` (the registry, `egg_for_music`...) |
 | `render/canvas.py` | geometry (`S`, `GROUND`, `SCENE_Y`), `pixel_sprite`, `spark`, `draw_shadow` |
@@ -141,7 +142,8 @@ headphones. Preview: `preview idle egg=metro`, `preview idle music="Song|Artist"
   anonymous (public only, polled once a minute: 60 requests/hour). Any error ends the watch quietly (logged).
 - Heads-up: `view["pace"]` ([None, where the weekly limit lands by its reset], `pace_at_reset`) draws a tick on the bar;
   `view["heavy"]` (context ≥ 85% while busy) puts a backpack on the mascot. Both are only set when they apply,
-  so older views render unchanged.
+  so older views render unchanged. `view["pile"]` (1-3, `uncommitted.py`: git asked every 2 min, after 2 h of
+  unpushed work) draws `draw_paper_pile` in working / thinking / done / napping.
 - Hats: `occasion()` picks santa / newyear / pumpkin / birthday; the birthday is `"birthday": "MM-DD"` in
   `~/.claude/claude-screen.json` (personal, never in the repo). Same file: `"weather": "<town>"` (Open-Meteo).
 - Weather: `weather()` fetches Open-Meteo every 30 min (all states) and keeps `wet`, `last_rain`,

@@ -131,3 +131,23 @@ def draw_confetti(d, pieces, i):
         shape = int(i / 2 + ph) % 3
         w, h = ((3, 3), (4, 1), (1, 4))[shape]
         d.rectangle([cx, cy, cx + w, cy + h], fill=col)
+
+
+PAPER, PAPER_EDGE, NOTE_C = (236, 232, 220), (160, 155, 142), (250, 170, 40)
+PILE_OFFS = (0, 2, -1, 1, -2, 1, 0, 2, -1, 1, 3, -1, 0)
+
+
+def draw_paper_pile(d, x, size, n=0):
+    """Uncommitted work piling up: a stack of papers on the ground, x its left edge; size 1..3. Now and then the
+    top sheet lifts in a draught."""
+    y = GROUND
+    for k in range((4, 8, 13)[size - 1]):
+        off, y = PILE_OFFS[k], y - 3
+        d.rectangle([x + off, y, x + off + 21, y + 2], fill=PAPER)
+        d.line([x + off, y + 2, x + off + 21, y + 2], fill=PAPER_EDGE)
+    if size >= 2:                                             # a sticky note poking out
+        d.rectangle([x + 18, y + 7, x + 24, y + 10], fill=NOTE_C)
+    if size >= 3:                                             # one sheet already slid off
+        d.polygon([(x + 24, GROUND - 1), (x + 40, GROUND - 3), (x + 41, GROUND - 1)], fill=PAPER)
+    lift = (0, 1, 3, 4, 3, 1)[(n // 2) % 6] if n % 40 < 12 else 0
+    d.polygon([(x + 1, y - 1), (x + 22, y - 1 - lift), (x + 22, y + 1 - lift), (x + 1, y + 1)], fill=PAPER)

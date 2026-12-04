@@ -82,6 +82,7 @@ STATES = [  # file, state, headline, detail, prop, extra view fields
     ("ci-failed", "ci_failed", "CI failed", "test (ubuntu) · you/desk-buddy", "", {}),
     ("backpack", "working", "Editing app.py", "~/projects/desk-buddy", "pencil",
      {"trail": TRAIL, "ctx": 91, "heavy": True, "pace": [None, 118]}),
+    ("pile-work", "working", "Editing app.py", "~/projects/desk-buddy", "pencil", {"trail": TRAIL, "pile": 3}),
     # now and then (README "Now and then" section)
     ("friday", "friday", "Pushed on a Friday?!", "git push origin main", "", {}),
     ("break", "stretch", "Time for a break", "30 min of work · stretch, sip water", "", {}),
@@ -225,6 +226,8 @@ def moment_clips():
         scaled_gif(v, OUT / f"{name}.gif", keep=(int(n * t0), int(n * t1)))
     v = view("idle", "Napping since 14:20", "CI running 3m · you/desk-buddy", **nap("partly", 9))
     scaled_gif(v, OUT / "ci-watch.gif", keep=(0, 40))         # (the napping line is the point here)
+    v = view("idle", "Napping since 14:20", "3 commits not pushed · 2h40", **nap("partly", 9), pile=2)
+    scaled_gif(v, OUT / "pile.gif", keep=(0, 40))
 
 
 def made_up_cover():

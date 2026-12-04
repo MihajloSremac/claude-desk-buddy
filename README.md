@@ -103,6 +103,11 @@ Things worth knowing before they become a problem.
     <td align="center" width="25%"><img src="docs/ci-failed.gif" width="180"><br><sub>or shows you which check failed</sub></td>
     <td align="center" width="25%"><img src="docs/backpack.gif" width="180"><br><sub>Context nearly full, and the week on pace to run out</sub></td>
   </tr>
+  <tr>
+    <td align="center"><img src="docs/pile.gif" width="180"><br><sub>Work not pushed for hours: a pile of papers...</sub></td>
+    <td align="center"><img src="docs/pile-work.gif" width="180"><br><sub>...that grows with every commit</sub></td>
+    <td></td><td></td>
+  </tr>
 </table>
 
 - **CI after a push:** when Claude pushes, the updater follows that commit's checks on GitHub (GitHub Actions
@@ -113,6 +118,10 @@ Things worth knowing before they become a problem.
 - **Weekly pace:** a tick on the 7-day bar shows where you'll be when it resets if you keep going at the pace
   so far: white while there's room, red at the end of the bar when you're on track to run out. It appears once
   a day or so of the week has passed (the first hours say little).
+- **Work not on GitHub yet:** when the project Claude works in has commits that were never pushed, or changes
+  never committed, for two hours, a pile of papers grows next to the mascot (bigger with more of them), and the
+  napping line says what's waiting ("3 commits not pushed · 2h40"). Two hours count from the oldest such
+  commit or change. Projects without a remote are left alone. Turn it off with `"uncommitted": false`.
 - **A full context:** past 85% of the context window the mascot carries a big backpack while it works, a hint
   that the conversation will soon be compacted, so it's a good moment to wrap up or start fresh.
 
@@ -418,8 +427,8 @@ the keys that are already there and add any of these:
 - **`dogs`**: your dogs, one coat each: `"blue"` (grey-blue with a white chest), `"pied"` (white with grey-blue
   patches) or `"red"` (red with a white blaze). Leave it out for no dogs.
 - **`music`** / **`games`**: set to `false` to turn off the now-playing card or the game scenes.
-- **`breaks`** / **`recap`** / **`ci`**: set to `false` to turn off the break every 30 minutes, the evening recap
-  or following CI after a push.
+- **`breaks`** / **`recap`** / **`ci`** / **`uncommitted`**: set to `false` to turn off the break every 30
+  minutes, the evening recap, following CI after a push, or the pile of unpushed work.
 
 <details>
 <summary><b>More about the weather</b></summary>

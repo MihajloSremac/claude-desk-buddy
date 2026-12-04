@@ -47,7 +47,7 @@ class Render(unittest.TestCase):
                           {"moment": "star", "dog": "blue", "sky": {**STORM, "kind": "clear", "night": True,
                                                                   "wind": 0}},
                           {"season": "autumn"}, {"season": "spring"}, {"season": "fireflies"},
-                          {"heavy": True, "pace": [120, 80]}):
+                          {"heavy": True, "pace": [120, 80]}, {"pile": 3, "dog": "red"}, {"pile": 1}):
                 with self.subTest(state=st, **{k: str(v)[:20] for k, v in extra.items()}):
                     self.gif_ok({**BASE, "state": st, "sky": None, "clock": "19:05", **extra})
 
