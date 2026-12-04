@@ -155,13 +155,20 @@ PACK, PACK_DK, PACK_FLAP, STRAP = (132, 98, 62), (98, 72, 46), (166, 126, 82), (
 
 def draw_backpack(d, x, y, look, sit=False, squish=0, front=False, s=S):
     """A bulging backpack for a nearly full context window: behind the body (front=False), then its straps over
-    the shoulders (front=True). It sits on the side the mascot faces away from; seen face on, on both."""
+    the shoulders (front=True). It sits on the side the mascot faces away from; seen face on (turning round), it's
+    hidden behind the body: both straps and a sliver of it past each shoulder."""
     top = y + squish + (2 if sit else 0) * s + 4
     sides = (-1,) if look > 0 else (1,) if look < 0 else (-1, 1)
     for side in sides:
         if front:                                             # a strap down the shoulder
             sx = x + 2 * s + 3 if side < 0 else x + 12 * s - 6
             d.rectangle([sx, top - 4, sx + 3, top + 2 * s], fill=STRAP)
+            continue
+        if not look:                                          # face on: just its edges peek out
+            x0 = x + 2 * s - 4 if side < 0 else x + 12 * s - 3
+            d.rounded_rectangle([x0, top - 3, x0 + 6, top + 5 * s - 6], 2, fill=PACK_FLAP)
+            d.rectangle([x0 + (0 if side < 0 else 3), top + 8, x0 + (3 if side < 0 else 6), top + 5 * s - 8],
+                        fill=PACK)
             continue
         x0 = x + 2 * s - 20 if side < 0 else x + 12 * s - 2
         d.rounded_rectangle([x0, top, x0 + 21, top + 5 * s], 4, fill=PACK)
