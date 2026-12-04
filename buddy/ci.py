@@ -52,10 +52,26 @@ def github_repo(url):
     return m.group(1) if m else ""
 
 
+def gh_path():
+    """The gh command: on the PATH, or where its installers put it (gh installed after the updater started is not
+    on the PATH it inherited)."""
+    import shutil
+    found = shutil.which("gh")
+    if found:
+        return found
+    for d in (os.environ.get("ProgramFiles", r"C:\Program Files") + r"\GitHub CLI",
+              os.path.expanduser(r"~\AppData\Local\Microsoft\WinGet\Links"), "/opt/homebrew/bin", "/usr/local/bin"):
+        for name in ("gh.exe", "gh"):
+            if os.path.isfile(os.path.join(d, name)):
+                return os.path.join(d, name)
+    return "gh"
+
+
 def _api(path):
     """GET a GitHub API path → parsed JSON. Raises on errors (no access, network)."""
     try:
-        out = subprocess.run(["gh", "api", path], capture_output=True, text=True, timeout=15, creationflags=NO_WINDOW)
+        out = subprocess.run([gh_path(), "api", path], capture_output=True, text=True, timeout=15,
+                             creationflags=NO_WINDOW)
         if out.returncode == 0:
             return json.loads(out.stdout)
         raise OSError((out.stderr or "gh failed").strip()[:120])
