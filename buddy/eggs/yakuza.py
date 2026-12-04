@@ -643,9 +643,9 @@ class LikeADragon(Egg):
                     x = 70
                     puff = 10 <= i < 18 or 42 <= i < 50
                     cat_x = 250 - i * 6 if i < 16 else 154 if i < 48 else 154 + (i - 48) * 6
-                    mascot(d, x, base_y, look=1, arm_dy=(0, -1.5 if puff else 0),
-                           eyes="closed" if puff else "open")
-                    tipx, tipy = x + 12 * S + 2, base_y + 3 * S + 2                     # the cigarette
+                    lift = -1.5 if puff else 0                                          # the hand up to his mouth
+                    mascot(d, x, base_y, look=1, arm_dy=(0, lift), eyes="closed" if puff else "open")
+                    tipx, tipy = x + 12 * S + 2, base_y + int((3 + lift) * S) + 2       # the cigarette, in that hand
                     d.rectangle([tipx, tipy, tipx + 6, tipy + 1], fill=(235, 230, 220))
                     d.rectangle([tipx + 6, tipy, tipx + 7, tipy + 1], fill=(255, 120, 40) if puff or i % 4 < 2 else (190, 70, 30))
                     for k in range(5):                                                  # smoke curling up

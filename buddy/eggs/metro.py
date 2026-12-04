@@ -86,38 +86,42 @@ def draw_ranger_vest(d, x, oy, y, top, bh, look, widen, s):
     d.rectangle([x + 7 * s - 3, vy1 - 3, x + 7 * s + 2, vy1], fill=BUCKLE)
 
 
-GUN_LINE, WOOD, STEEL, BARREL, MAG = (16, 16, 14), (164, 100, 50), (104, 106, 112), (150, 152, 158), (64, 64, 68)
+GUN_LINE, STEEL, BARREL, MAG = (16, 16, 14), (96, 98, 104), (146, 148, 154), (58, 58, 62)
+GUN_WOOD, GUN_WOOD_LIT = (112, 64, 32), (138, 82, 42)
+# The rifle standing up, muzzle at the top, in 2 px blocks: (x, y, w, h, colour) in blocks; the magazine is on the right.
+RIFLE = ((2, 0, 1, 9, BARREL), (1, 2, 3, 1, STEEL),                       # barrel, front sight
+         (3, 6, 1, 3, STEEL),                                              # gas tube
+         (1, 9, 3, 5, GUN_WOOD), (1, 9, 1, 5, GUN_WOOD_LIT),               # wooden handguard
+         (1, 14, 3, 6, STEEL),                                             # receiver
+         (4, 15, 1, 3, MAG), (5, 17, 1, 3, MAG),                           # the curved magazine
+         (1, 20, 3, 7, GUN_WOOD), (1, 20, 1, 7, GUN_WOOD_LIT))             # wooden stock
+RIFLE_W, RIFLE_H = 7, 27
 
 
-def draw_rifle(d, x0, y0, x1, y1):
-    """A rifle held across the body, stock at (x0, y0), muzzle at (x1, y1): wood, steel and a curved magazine,
-    outlined in black so it reads against the vest and the sky."""
-    def at(t):
-        return x0 + (x1 - x0) * t, y0 + (y1 - y0) * t
-    mx, my = at(0.42)
-    mag = [(mx, my), (mx + 3, my + 9), (mx + 7, my + 12)]
-    for (t0, t1), w in (((0, 0.28), 7), ((0.26, 0.62), 8), ((0.6, 1.0), 5)):      # the outline first
-        d.line([at(t0), at(t1)], fill=GUN_LINE, width=w)
-    d.line(mag, fill=GUN_LINE, width=6)
-    d.line([at(0), at(0.28)], fill=WOOD, width=5)                                 # wooden stock
-    d.line([at(0.26), at(0.62)], fill=STEEL, width=6)                             # receiver
-    d.line([at(0.45), at(0.62)], fill=WOOD, width=4)                              # wooden handguard
-    d.line([at(0.6), at(1.0)], fill=BARREL, width=3)                              # barrel
-    d.line(mag, fill=MAG, width=4)                                                # the curved magazine
-    hx, hy = at(0.3)
-    d.line([(hx, hy - 2), at(0.42)], fill=(170, 172, 178), width=1)               # a glint along the top
+def draw_rifle_upright(d, x, y, flip=False, p=2):
+    """The rifle standing upright, top-left at (x, y), each part outlined in black; flip: the magazine on the left."""
+    def box(bx, by, w, h, col, grow=0):
+        if flip:
+            bx = RIFLE_W - bx - w
+        d.rectangle([x + (bx - grow) * p, y + (by - grow) * p, x + (bx + w + grow) * p - 1, y + (by + h + grow) * p - 1],
+                    fill=col)
+    for part in RIFLE:                                            # the outline first, a block all round
+        box(*part[:4], GUN_LINE, grow=1)
+    for part in RIFLE:
+        box(*part)
 
 
-def draw_back_rifle(d, x, y, look):
-    """The rifle slung on its back, over the rucksack: the barrel and front sight stick up past the helmet."""
-    k = 1 if look >= 0 else -1                                    # the back is the side it faces away from
-    bx = x + 2 * S + 6 if k > 0 else x + 12 * S - 7
-    tx, ty = bx - 16 * k, y - 16
-    line = [(bx, y + 5 * S), (tx, ty)]
-    d.line(line, fill=GUN_LINE, width=5)
-    d.line(line, fill=BARREL, width=3)
-    d.rectangle([tx - 2, ty - 5, tx + 2, ty + 1], fill=GUN_LINE)                  # the front sight
-    d.rectangle([tx - 1, ty - 4, tx + 1, ty], fill=STEEL)
+def draw_back_rifle(d, x, y, look, sit=False):
+    """The rifle strapped upright to the outside of the rucksack, its muzzle up past the helmet, magazine out."""
+    top = y + (2 if sit else 0) * S
+    bottom = top + 5 * S + 4                                      # the stock rests at the bottom of the pack
+    ry = bottom - RIFLE_H * 2
+    if look > 0:
+        draw_rifle_upright(d, x + 2 * S - 22, ry, flip=True)
+    elif look < 0:
+        draw_rifle_upright(d, x + 12 * S + 6, ry)
+    else:                                                         # face on: over the left shoulder, behind it
+        draw_rifle_upright(d, x + 2 * S - 8, ry, flip=True)
 
 
 RUCK = ((116, 108, 70), (86, 80, 52), (140, 132, 88))          # canvas khaki: body, pocket, flap
@@ -221,12 +225,11 @@ class Metro(Egg):
     def dress(self, k, view):
         k["hat"] = ""                                    # the helmet is the hat
 
-    def behind(self, d, view, x, y, k):                  # the rucksack, and at work the rifle slung over it
+    def behind(self, d, view, x, y, k):                  # the rucksack, the rifle strapped to it
         if k.get("outfit") != "metro":
             return
         draw_rucksack(d, x, y, k.get("look", 0), k.get("sit", False))
-        if not k.get("sit") and view["state"] != "idle":
-            draw_back_rifle(d, x, y, k.get("look", 0))
+        draw_back_rifle(d, x, y, k.get("look", 0), k.get("sit", False))
 
     def idle(self, st):
         mascot, base_y, frames = st.mascot, st.base_y, []
@@ -239,8 +242,6 @@ class Metro(Egg):
                        else 0.12 * (1 + math.sin(i / 3)))                               # misting up, wiped clear
                 look = -1 if 36 <= i <= 50 else 1                                       # turns to watch the crows
                 mascot(d, x, base_y + (1 if (i // 8) % 2 else 0), look=look, fog=fog)
-                bob = 1 if (i // 8) % 2 else 0
-                draw_rifle(d, x + 5 * S, base_y + 5 * S + bob, x + 14 * S + 16, base_y + 5 * S + 3 + bob)   # at the hip
                 if 16 <= i <= 25:                                                       # wiping the visor with a glove
                     gx = x + int((3 + (i - 16) * 0.9) * S)
                     d.rectangle([gx, base_y + S, gx + S + 2, base_y + 3 * S], fill=RANGER)

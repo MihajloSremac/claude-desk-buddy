@@ -178,6 +178,9 @@ class Blasphemous(Egg):
             frames.append((f, 140))
         return frames
 
+    def backdrop(self, d, view, n):                      # the cathedral from its prayer, candles flickering slower
+        draw_cathedral(d, n // 4)
+
     def overlay(self, d, view, n, length):               # a few drops of red, now and then
         red_drips(d, n, length, ((22, 0.1), (214, 0.6)))
 
