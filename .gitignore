@@ -1,0 +1,5 @@
+__pycache__/
+*.pyc
+/preview.gif
+/preview_sheet.png
+tools/render_check.json

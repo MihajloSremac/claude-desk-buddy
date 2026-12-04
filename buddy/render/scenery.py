@@ -1,0 +1,133 @@
+"""Small scene pieces shared by several states: walls, hourglass, calendar, bug, confetti, walking."""
+
+import math
+
+from buddy.config import EYE, W
+from buddy.render.canvas import GROUND, P, SCENE_Y, pixel_sprite
+
+BRICK, MORTAR, BRICK_TOP = (185, 70, 48), (120, 48, 34), (215, 105, 70)
+# pixel hourglass, 5x7, sand running from top to bottom in four steps
+HOURGLASS = [["fffff", "gsssg", ".gsg.", "..g..", ".g.g.", "g...g", "fffff"],
+             ["fffff", "g...g", ".gsg.", "..s..", ".g.g.", "g.s.g", "fffff"],
+             ["fffff", "g...g", ".g.g.", "..s..", ".gsg.", "gsssg", "fffff"],
+             ["fffff", "g...g", ".g.g.", "..g..", ".gsg.", "gsssg", "fffff"]]
+TUMBLEWEED = ([".ttt.", "t.t.t", "tt.tt", "t.t.t", ".ttt."], [".ttt.", "tt.tt", "t.t.t", "tt.tt", ".ttt."])
+DIGITS = {"0": ["kkk", "k.k", "k.k", "k.k", "kkk"], "1": [".k.", "kk.", ".k.", ".k.", "kkk"],
+          "2": ["kkk", "..k", "kkk", "k..", "kkk"], "3": ["kkk", "..k", ".kk", "..k", "kkk"],
+          "4": ["k.k", "k.k", "kkk", "..k", "..k"], "5": ["kkk", "k..", "kkk", "..k", "kkk"],
+          "6": ["kkk", "k..", "kkk", "k.k", "kkk"], "7": ["kkk", "..k", ".k.", ".k.", ".k."],
+          "8": ["kkk", "k.k", "kkk", "k.k", "kkk"], "9": ["kkk", "k.k", "kkk", "..k", "kkk"]}
+
+
+def draw_wall(d, x0, x1, top):
+    """A chunky pixel brick wall on the ground from x0 to x1, about `top` px high (3 px grid)."""
+    cols, rows = max(1, (x1 - x0 + 1) // P), max(2, top // P)
+    y0 = GROUND - rows * P
+    for j in range(rows):                                       # from the top: a cap row, then 2 brick rows + mortar
+        for i in range(cols):
+            if j == 0:
+                c = BRICK_TOP
+            else:
+                course, r = divmod(j - 1, 3)
+                c = MORTAR if r == 2 or (i + (2 if course % 2 else 0)) % 5 == 4 else BRICK
+            d.rectangle([x0 + i * P, y0 + j * P, x0 + i * P + P - 1, y0 + j * P + P - 1], fill=c)
+
+
+def draw_hourglass(d, cx, bottom, t):
+    """Pixel hourglass standing on `bottom`; t = 0..1 how much sand has run through."""
+    rows = HOURGLASS[min(3, int(t * 4))]
+    pixel_sprite(d, cx - len(rows[0]) * P // 2, bottom - len(rows) * P, rows)
+
+
+def draw_calendar(d, x, y, days, lift=0.0, **_):
+    """Pixel tear-off calendar (7x8 cells) showing `days` left; lift 0..1 = the top page flapping up."""
+    rows = ["rorrror", "rrrrrrr"] + ["ccccccc"] * 6
+    rows = [list(r) for r in rows]
+    if lift <= 0:                                              # the number, in a tiny pixel font
+        digit = DIGITS[str(min(9, max(0, days)))]
+        for ry, line in enumerate(digit):
+            for rx, ch in enumerate(line):
+                if ch == "k":
+                    rows[2 + ry][2 + rx] = "k"
+    else:                                                      # page lifting: its edge moves up, blank page below
+        edge = 7 - min(5, int(lift * 5))
+        rows[edge] = list("eeeeeee")
+    pixel_sprite(d, x, y, ["".join(r) for r in rows])
+
+
+def draw_tumbleweed(d, cx, cy, r, ang):
+    rows = TUMBLEWEED[int(ang * 2) % 2]
+    pixel_sprite(d, cx - 7, cy - 7, rows)
+
+
+BUG_SPRITE = ["....w.w",                                # a little pixel beetle, facing right
+              "..gggg.",
+              ".ggggkg",
+              "gggggg.",
+              ".w.w.w."]
+BUG_LEGS = (".w.w.w.", "w.w.w..")                       # alternating legs while it scuttles
+BUG_COLORS = {"g": (60, 200, 90), "k": EYE, "w": (175, 175, 180)}
+
+DUST_FADE = ((175, 170, 158), (125, 122, 113), (80, 78, 72))   # one colour per frame of a puff's life
+DUST_SPECKS = ((1, 0, 3), (4, 2, 2), (2, 4, 2))                 # (back, up, size px) of each speck at landing
+
+
+def walk_plan(left, right):
+    """One working loop: walk right, stop halfway to use the tool, walk on, look around at the edge, walk back,
+    look around again. Each frame is {"x", "dir", "kind": walk|act|look, "k": step within act/look}."""
+    plan = []
+
+    def walk(x0, x1, dr):
+        dist = abs(x1 - x0)
+        ease = [2, 4]                                          # speed up / slow down instead of sliding
+        cruise, rest = divmod(dist - 2 * sum(ease), 6)
+        x = x0
+        for st in ease + [6] * cruise + ([rest] if rest else []) + ease[::-1]:
+            x += st * dr
+            plan.append({"x": x, "dir": dr, "kind": "walk"})
+
+    def hold(x, dr, kind, n):
+        plan.extend({"x": x, "dir": dr, "kind": kind, "k": k} for k in range(n))
+
+    mid = (left + right) // 2
+    walk(left, mid, 1)
+    hold(mid, 1, "act", 12)
+    walk(mid, right, 1)
+    hold(right, 1, "look", 8)
+    walk(right, left, -1)
+    hold(left, -1, "look", 8)
+    return plan
+
+
+def hop_squish(hops, i):
+    """Squash before take-off and on landing, stretch while moving fast: pixels for draw_mascot(squish=)."""
+    n = len(hops)
+    h, prev, nxt = hops[i], hops[i - 1], hops[(i + 1) % n]
+    if h == 0 and nxt > 0:
+        return 4                                               # crouch to jump
+    if h == 0 and prev > 0:
+        return 5                                               # land
+    if h == 0 and hops[i - 2] > 0:
+        return 2                                               # settle
+    if h > 0 and h != max(hops):
+        return -3                                              # stretched in the air
+    return 0
+
+
+def make_confetti(seed, n, colours):
+    import random
+    rnd = random.Random(seed)
+    return [(rnd.randrange(8, W - 8), rnd.randrange(-80, 0), rnd.choice(colours), rnd.randrange(3, 6),
+             rnd.random() * 6.28) for _ in range(n)]
+
+
+def draw_confetti(d, pieces, i):
+    """Falling pieces that sway sideways and flip between square and sliver as they tumble."""
+    for cx0, cy0, col, sp, ph in pieces:
+        cy = SCENE_Y + (cy0 + i * sp * 2) % (GROUND - SCENE_Y + 40)
+        if not SCENE_Y < cy < GROUND:
+            continue
+        cx = cx0 + int(3 * math.sin(i * 0.6 + ph))
+        shape = int(i / 2 + ph) % 3
+        w, h = ((3, 3), (4, 1), (1, 4))[shape]
+        d.rectangle([cx, cy, cx + w, cy + h], fill=col)

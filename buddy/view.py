@@ -1,0 +1,303 @@
+"""State → view: reads the session files and the status line copy and decides what the screen shows
+(state, headline, limits, hat, weather, napping...). A view is a plain dict the renderer draws."""
+
+import calendar
+import json
+import os
+import time
+from pathlib import Path
+
+from buddy.config import CONFIG, LAST_SEEN, STATUS, _load, log
+from buddy.eggs import EGGS, egg_for_music
+from buddy.hooks import REACTION_SECS, REST_SECS, SESSIONS, STREAK, WEATHER_REACTION_SECS
+from buddy.outside import outside
+from buddy.weather import WEATHER_FILE, sky_for, weather
+
+
+def fmt_left(ts, now=None):
+    """Countdown, coarse enough that it only changes every ~10 minutes."""
+    s = max(0, int(float(ts) - (now or time.time())))
+    m = s // 60
+    if m >= 48 * 60:
+        return f"{m // 1440}d"
+    if m >= 24 * 60:
+        return f"{m // 1440}d{(m % 1440) // 60}h"
+    if m >= 60:
+        return f"{m // 60}h{(m % 60) // 10 * 10:02d}"
+    return f"{max(10, (m + 9) // 10 * 10)}m" if m >= 10 else f"{m}m"
+
+
+PRIORITY = {"needs_you": 4, "working": 3, "thinking": 3, "compacting": 3, "done": 2, "idle": 1}
+
+
+def since(ts):
+    """'since 14:20', or 'since Tue 14:20' when it wasn't today."""
+    lt = time.localtime(ts)
+    fmt = "%H:%M" if time.strftime("%F", lt) == time.strftime("%F") else "%a %H:%M"
+    return "since " + time.strftime(fmt, lt)
+
+
+def effective(rec, now):
+    """Apply time-based transitions to one session record → (state, headline, detail)."""
+    state = rec.get("state", "idle")
+    head, detail = rec.get("headline", "Waiting for Claude"), rec.get("detail", "")
+    age = now - rec.get("ts", 0)
+    if state in ("working", "thinking", "compacting") and age > 600:   # session died mid-turn
+        state, head, detail = "idle", "Napping " + since(rec.get("ts", now)), ""
+    if state == "done" and age > 180:                           # nap after 3 min
+        state, head, detail = "idle", "Napping " + since(rec.get("ts", now)), ""
+    if state == "working" and rec.get("tool") == "Bash" and age >= 30:   # a long build / install / test run
+        run = "running 30s" if age < 60 else f"running {int(age // 60)}m"
+        detail = f"{run} · {detail}" if detail else run
+    if state == "needs_you" and age >= 60:                      # counts up once a minute
+        m = int(age // 60)
+        wait = f"waiting {m}m" if m < 60 else f"waiting {m // 60}h{m % 60:02d}"
+        detail = f"{wait} · {detail}" if detail else wait
+    return state, head, detail
+
+
+def is_night(now):
+    h = time.localtime(now).tm_hour
+    return h >= 23 or h < 7
+
+
+NIGHT_GRACE = 180                       # at night, napping stays lit this long before the screen goes dark
+
+
+def napping_for(sessions, now):
+    """Seconds since the mascot fell asleep: 3 min after the last activity, or since the last session closed."""
+    if sessions:
+        return now - max(r.get("ts", 0) for r in sessions) - 180
+    try:
+        return now - float(LAST_SEEN.read_text())
+    except (OSError, ValueError):
+        return 1e9
+
+
+def dark(state, nap, now):
+    return state in ("idle", "limited") and is_night(now) and nap >= NIGHT_GRACE
+
+
+def occasion(now, birthday=""):
+    """'birthday', 'newyear', 'santa', 'pumpkin' or '' for today's date."""
+    lt = time.localtime(now)
+    md = f"{lt.tm_mon:02d}-{lt.tm_mday:02d}"
+    if birthday and md == birthday:
+        return "birthday"
+    if md in ("12-31", "01-01"):
+        return "newyear"
+    if lt.tm_mon == 12 and lt.tm_mday <= 26:
+        return "santa"
+    if lt.tm_mon == 10 and lt.tm_mday >= 24:
+        return "pumpkin"
+    return ""
+
+
+def tiredness(now):
+    """0 = fresh, 1 = 2h of work without a 15-min break, 2 = 3h+."""
+    st = _load(STREAK)
+    if now - st.get("last", 0) > REST_SECS:
+        return 0
+    worked = now - st.get("start", now)
+    return 2 if worked >= 3 * 3600 else 1 if worked >= 2 * 3600 else 0
+
+
+def load_sessions(now):
+    out = []
+    for f in SESSIONS.glob("*.json"):
+        rec = _load(f)
+        if not rec or now - rec.get("ts", 0) > 12 * 3600:       # forgotten / crashed sessions
+            f.unlink(missing_ok=True)
+            continue
+        out.append(rec)
+    return sorted(out, key=lambda r: r.get("started", 0))
+
+
+def build_view(now=None, extra_reaction=None):
+    """Returns (view, meta). `view` fully determines the picture; `meta` drives brightness."""
+    now = now or time.time()
+    st = _load(STATUS)
+    rl = st.get("rate_limits") or {}
+
+    def pct(x):
+        v = (x or {}).get("used_percentage")
+        return None if v is None else max(0, min(100, int(round(float(v)))))
+
+    raw_five = rl.get("five_hour") or {}
+
+    def current(lim):
+        """The limits are only as fresh as the last status line. Once a window's reset time has passed
+        (e.g. Claude Code hasn't run for days), that window has started over: 0%, no countdown."""
+        r = lim.get("resets_at")
+        return {"used_percentage": 0} if r and float(r) <= now else lim
+
+    five, week = current(raw_five), current(rl.get("seven_day") or {})
+    bars = [("5h", pct(five), fmt_left(five["resets_at"], now) if five.get("resets_at") else ""),
+            ("7d", pct(week), fmt_left(week["resets_at"], now) if week.get("resets_at") else "")]
+    ctx = pct(st.get("context_window"))
+
+    sessions = load_sessions(now)
+    eff = [(r, *effective(r, now)) for r in sessions]
+    if eff:
+        rec, state, head, detail = max(eff, key=lambda e: (PRIORITY.get(e[1], 0), e[0].get("ts", 0)))
+    else:
+        try:
+            head = "Napping " + since(float(LAST_SEEN.read_text()))
+        except (OSError, ValueError):
+            head = "Napping"
+        rec, state, detail = {}, "idle", ""
+    dots = [("you" if s == "needs_you" else "busy" if s in ("working", "thinking", "compacting") else "idle", r is rec)
+            for r, s, _, _ in eff] if len(eff) > 1 else []
+
+    cfg = _load(CONFIG)
+    wx = weather(now, cfg)
+    wcache = _load(WEATHER_FILE) if wx else {}
+    # a fresh reaction (commit / failure / limits reset / the rain starting) briefly takes over, unless someone needs you
+    reaction = extra_reaction
+    for key, kind, text in (("rain_started", "rainstart", "It's raining!"), ("snow_started", "snowstart", "It's snowing!")):
+        ts = wcache.get(key, 0)
+        if now - ts < WEATHER_REACTION_SECS and (not reaction or ts > reaction["ts"]):
+            reaction = {"kind": kind, "text": text, "detail": "in " + str(cfg.get("weather", "")).split(",")[0],
+                        "ts": ts, "secs": WEATHER_REACTION_SECS}
+    for r in sessions:
+        x = r.get("reaction")
+        if x and now - x.get("ts", 0) < REACTION_SECS and (not reaction or x["ts"] > reaction["ts"]):
+            reaction = x
+    if reaction and state != "needs_you" and now - reaction["ts"] < reaction.get("secs", REACTION_SECS):
+        state, head, detail = reaction["kind"], reaction["text"], reaction.get("detail", "")
+
+    if state == "idle":
+        detail = today_stats() or detail or "zzz"
+
+    p5, p7 = bars[0][1], bars[1][1]
+    limit, lim_napping, days_left = "", False, 0
+    for kind, p, lim in (("7d", p7, week), ("5h", p5, five)):           # the weekly wall wins: it lasts longer
+        if p is not None and p >= 100 and lim.get("resets_at") and state not in ("needs_you", "fresh"):
+            reset = float(lim["resets_at"])
+            lim_napping = state == "idle"                                # Claude is done: nap against the wall
+            limit, days_left = kind, max(1, int((reset - now) // 86400))     # matches "in 3d"
+            if kind == "5h":
+                head, when = "5-hour limit reached", "back at " + time.strftime("%H:%M", time.localtime(reset))
+            else:
+                head, when = "Weekly limit reached", "back " + time.strftime("%a %H:%M", time.localtime(reset))
+            state, detail = "limited", f"{when} · in {fmt_left(reset, now)}"
+            break
+    napping_now = state == "idle" or lim_napping
+
+    nap = napping_for(sessions, now)
+    music, game, out_ts = outside(now, cfg)
+    if out_ts:                                  # music on or a game running: you're at the computer, stay lit
+        nap = min(nap, now - out_ts)
+    heard = f"{music['artist']} {music['title']}" if music else ""
+    egg = game[0] if game else egg_for_music(heard, cfg.get("egg_words"))
+    if egg != _EGG_LOG[0]:                      # say what turned it on (or off) in the log
+        why = f"game {game[1]!r}" if game else f"playing {heard!r}" if egg else "nothing matching any more"
+        log(f"easter egg: {egg or 'off'} ({why})")
+        _EGG_LOG[0] = egg
+    is_dark = dark(state, nap, now)
+    sky = sky_for(wcache, now) if wx and not is_dark else None
+    hat = occasion(now, str(cfg.get("birthday") or ""))
+    hour = time.localtime(now).tm_hour
+    prop = prop_for(rec.get("tool", "")) if state == "working" else ""
+    if prop and prop != "buddy" and (hour >= 23 or hour < 5):
+        prop = "coffee"                                         # burning the midnight oil
+    if hat == "birthday" and state == "idle":
+        head = "Happy birthday!"
+    model = (st.get("model") or {}).get("display_name") or "Claude"
+    project = rec.get("project") or os.path.basename(((st.get("workspace") or {}).get("project_dir") or "").rstrip("/"))
+    view = {"state": state, "headline": head, "detail": detail, "model": model, "project": project,
+            "bars": bars, "ctx": ctx, "dots": dots,
+            "sweaty": max(p5 or 0, p7 or 0) >= 80 or (sky or {}).get("temp") == "hot",
+            "sky": sky,
+            "prop": prop,
+            "hat": hat,
+            "agents": min(4, rec.get("agents", 0)) if state == "working" else 0,
+            "weather": wx if napping_now and not is_dark else None,
+            "limit": limit, "napping": lim_napping, "days_left": days_left,
+            "tired": tiredness(now) if state in ("working", "thinking") else 0,
+            "trail": (rec.get("trail") or []) if state == "working" else [],
+            # the screen is dark at night while idle, so don't keep re-uploading a clock nobody sees
+            "clock": time.strftime("%H:%M", time.localtime(now)) if napping_now and not dark(state, nap, now) else "",
+            "date": time.strftime("%a %d %b", time.localtime(now)) if napping_now else ""}
+    last_activity = max([r.get("ts", 0) for r in sessions] + [0])
+    meta = {"quiet_for": now - last_activity, "open_sessions": len(sessions), "last_activity": last_activity,
+            "napping_for": nap,
+            "five_reset": raw_five.get("resets_at"), "five_pct": p5}
+    scene = EGGS[egg].scene(view, now) if egg in EGGS else None      # eggs with several scenes pick one
+    if scene:
+        view["eggscene"] = scene
+    apply_outside(view, music, egg, game[1] if game else "")
+    return view, meta
+
+
+def prop_for(tool):
+    """Which little item the mascot carries while working."""
+    if tool == "Bash":
+        return "terminal"
+    if tool in ("Edit", "MultiEdit", "Write", "NotebookEdit"):
+        return "pencil"
+    if tool in ("Read", "Grep", "Glob"):
+        return "magnifier"
+    if tool in ("WebSearch", "WebFetch"):
+        return "globe"
+    if tool in ("Agent", "Task"):
+        return "buddy"
+    return "wrench"
+
+
+_stats_cache = [0.0, ""]
+
+
+def today_stats():
+    """'3 sessions · 212 tools · 96k tok' for today, from the Claude Code transcripts (cached 5 min)."""
+    if time.time() - _stats_cache[0] < 300:
+        return _stats_cache[1]
+    midnight = time.mktime(time.localtime()[:3] + (0, 0, 0, 0, 0, -1))
+    sessions, tools, out_tok, seen = 0, 0, 0, set()
+    for f in (Path.home() / ".claude/projects").glob("*/*.jsonl"):
+        try:
+            if f.stat().st_mtime < midnight:
+                continue
+            active = False
+            with f.open(errors="ignore") as fh:
+                for line in fh:
+                    if '"assistant"' not in line:
+                        continue
+                    try:
+                        rec = json.loads(line)
+                        ts = calendar.timegm(time.strptime(rec["timestamp"][:19], "%Y-%m-%dT%H:%M:%S"))  # UTC
+                    except Exception:
+                        continue
+                    if ts < midnight:
+                        continue
+                    active = True
+                    msg = rec.get("message") or {}
+                    tools += sum(1 for c in msg.get("content") or [] if isinstance(c, dict) and c.get("type") == "tool_use")
+                    if msg.get("id") not in seen:
+                        seen.add(msg.get("id"))
+                        out_tok += (msg.get("usage") or {}).get("output_tokens", 0)
+            sessions += active
+        except OSError:
+            continue
+    tok = f"{out_tok / 1e6:.1f}M" if out_tok >= 1e6 else f"{out_tok // 1000}k"
+    text = f"Today: {sessions} session{'s' * (sessions != 1)} · {tools} tools · {tok} tok" if sessions else ""
+    _stats_cache[:] = [time.time(), text]
+    return text
+_EGG_LOG = [""]                                # the easter egg last logged
+
+
+def apply_outside(view, music, egg, game=""):
+    """Put music and easter eggs on a built view (previews use this too)."""
+    view["music"], view["egg"], view["card"] = music, egg, False
+    if view["state"] != "idle":
+        return view                                 # busy: just headphones / the outfit
+    if music:                                       # a now-playing card instead of the headline
+        view["card"] = True
+        view["headline"], view["detail"] = music["title"], music["artist"] or "Now playing"
+    if egg:                                         # its own little world; the time and weather move to the header
+        view["corner"] = {"clock": view.get("clock", ""), "weather": view.get("weather")} if view.get("clock") else None
+        view["clock"], view["date"], view["weather"], view["sky"] = "", "", None, None
+        if game:
+            view["card"] = False
+            view["headline"], view["detail"] = game, EGGS[egg].subtitle(view)
+    return view

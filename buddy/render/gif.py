@@ -1,0 +1,105 @@
+"""Puts it together: header + scene + weather per frame, colour-corrected, into one animated GIF."""
+
+import io
+import math
+
+from buddy.config import H, W
+from buddy.eggs import EGGS
+from buddy.render.canvas import SCENE_Y
+from buddy.render.frame import drawing
+from buddy.render.header import render_base
+from buddy.render.scenes import scene_frames
+from buddy.render.sky import weather_layer
+from buddy.weather import busy_sky
+
+# The panel lifts mid-tones and runs blue; pre-darken so colours land where intended.
+GAMMA = (1.0, 1.0, 1.0)      # colours above were tuned on the panel already
+BLUE_GAIN = 0.85             # panel runs blue; keeps white from looking icy
+
+
+def panel_correct(im):
+    luts = []
+    for c, g in enumerate(GAMMA):
+        gain = BLUE_GAIN if c == 2 else 1.0
+        luts += [min(255, int(round(255 * (v / 255) ** g * gain))) for v in range(256)]
+    return im.point(luts)
+
+
+IP_EVERY_MS, IP_SHOW_MS = 15_000, 5_000      # while idle: show the screen's address 5 s of every 15
+# Not during quick reactions or "needs you": those should reach the screen as fast as possible.
+IP_STATES = ("idle", "limited", "working", "thinking", "compacting", "done")
+IP_MIN_LOOP_MS = 6_000                       # the address shows at most once per this long
+
+
+def timeline(view):
+    """What the animation's timing depends on. Two views with the same timeline can hand over mid-loop:
+    the new picture starts where the old one is, so only the text (or the tool, the weather...) changes."""
+    durs = [d for _, d in scene_frames(view)]
+    return f"{view['state']}:{len(durs)}:{sum(durs)}:{bool(view.get('ip'))}"
+
+
+def render_gif(view, correct=True, start_ms=0):
+    """start_ms: begin the loop this far in (to continue an animation already on the screen)."""
+    from PIL import Image, ImageDraw
+    base = render_base(view)
+    scene = scene_frames(view)
+    plan = [(base, fn, dur) for fn, dur in scene]
+    sky = view.get("sky")
+    if view.get("ip") and view["state"] in IP_STATES:
+        # The screen's address (its settings page) takes the project's place in the header now and then: 5 s of
+        # every 15 while napping, a third of each loop (at most 5 s) while busy. Short loops play a few times
+        # over in one GIF to make room for the pause in between (the device loops it on its own: no extra
+        # uploads). Weather loops and the walking loop are big already, so they show it once per loop.
+        ip_base = render_base({**view, "project": view["ip"], "corner": None})
+        loop = sum(dur for _, dur in scene)
+        target = IP_EVERY_MS if view["state"] in ("idle", "limited") else IP_EVERY_MS // 2
+        reps = 1 if busy_sky(sky) else max(1, math.ceil(target / loop))
+        total = loop * reps
+        if total >= IP_MIN_LOOP_MS:     # a short loop that can't be stretched (busy weather) skips it: no flicker
+            period = total / max(1, round(total / target))
+            show, plan, t = min(IP_SHOW_MS, period / 3), [], 0
+            for fn, dur in scene * reps:
+                plan.append((ip_base if t % period < show else base, fn, dur))
+                t += dur
+    # Thunder: in a storm, some pictures (not all, so it stays a surprise) get one clap. Short loops skip it,
+    # or the mascot would jump every couple of seconds.
+    import random
+    clap = sky and sky.get("kind") == "storm" and len(plan) >= 40 and view.get("thunder", random.random() < 0.6)
+    drawing.flash = len(plan) * 5 // 8 if clap else None
+    egg = EGGS.get(view.get("egg") or "") if view["state"] != "idle" else None    # (idle: it has a scene)
+    rgb = []
+    for n, (b, draw_fn, dur) in enumerate(plan):
+        drawing.index, drawing.length = n, len(plan)
+        fr = b.copy()
+        if egg:                                       # an easter egg's backdrop while Claude works
+            egg.backdrop(ImageDraw.Draw(fr), view, n)
+        if sky:
+            weather_layer(fr, view, sky, n, len(plan), front=False)
+        if egg:
+            egg.overlay(ImageDraw.Draw(fr), view, n, len(plan))
+        draw_fn(ImageDraw.Draw(fr))
+        if sky:
+            weather_layer(fr, view, sky, n, len(plan), front=True)
+        fr.paste(b.crop((0, 0, W, SCENE_Y - 2)), (0, 0))          # jumps and hats never spill over the header
+        # a GIF stores durations in hundredths of a second (and Pillow rounds down): 125 ms plays as 120. Keep
+        # what the screen will really play, or the updater's hand-overs drift on such scenes.
+        rgb.append((panel_correct(fr) if correct else fr, dur // 10 * 10))
+    total = sum(d for _, d in rgb)
+    drawing.loop_ms = total
+    if start_ms:                                   # pick up where the picture on screen is now
+        t, k = start_ms % total, 0
+        while k < len(rgb) - 1 and t >= rgb[k][1]:
+            t -= rgb[k][1]
+            k += 1
+        rgb = rgb[k:] + rgb[:k]
+    # one shared palette so static areas never change between frames
+    m = min(8, len(rgb))
+    sheet = Image.new("RGB", (W * m, H))
+    for k in range(m):
+        sheet.paste(rgb[k * len(rgb) // m][0], (W * k, 0))
+    pal = sheet.quantize(colors=128, method=Image.Quantize.MEDIANCUT)
+    frames = [f.quantize(palette=pal, dither=Image.Dither.NONE) for f, _ in rgb]
+    buf = io.BytesIO()
+    frames[0].save(buf, "GIF", save_all=True, append_images=frames[1:],
+                   duration=[d for _, d in rgb], loop=0, optimize=False, disposal=1)
+    return buf.getvalue(), [f for f, _ in rgb]

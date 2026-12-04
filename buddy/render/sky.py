@@ -1,0 +1,168 @@
+"""Weather drawn into the scene (rain, snow, fog, wind, puddles, thunder) and the mascot's weather gear."""
+
+import math
+
+from buddy.config import BG, CREAM, H, W, YELLOW, mix
+from buddy.render.canvas import GROUND, P, S, SCENE_Y
+from buddy.render.frame import drawing
+from buddy.render.mascot import HATS
+
+SCARE = (0, 1, 2, 3, 4, 5, 6, 7)      # frames after a flash the mascot spends startled
+RAIN_C, SNOW_C, ICE_C, SLEET_C = (110, 145, 215), (225, 230, 240), (175, 215, 245), (190, 220, 250)
+PUDDLE_C, SPLASH = (55, 80, 130), ((160, 195, 245), (120, 155, 220), (85, 110, 165))
+LEAF_C = ((205, 125, 40), (175, 90, 30), (150, 165, 60))
+UMBRELLA = {3: ["...yyyyyyy...", ".yyyyyyyyyyy.", "yyYyyYyyYyyYy", "Y..Y..Y..Y..Y"],
+            2: ["..yyy..", ".yyyyy.", "yyyyyyy", "Y..Y..Y"],
+            1: [".y.", "yyy", "yYy", ".Y."]}            # 1 folded, 2 opening, 3 open
+UMBRELLA_C = {"y": YELLOW, "Y": (215, 140, 0)}
+
+
+def _cyc(v0, n, L, span, speed):
+    """Position moving at ~speed px/frame that wraps round `span` and comes back exactly after L frames."""
+    k = max(1, round(speed * L / span))
+    return (v0 + n * span * k / L) % span
+
+
+def _wave(n, L, period, ph):
+    return math.sin(2 * math.pi * max(1, round(L / period)) * n / L + ph)
+
+
+def puddle_spans(sky):
+    """(x0, x1) of each puddle on the ground; they grow while it rains and dry up after."""
+    wet = (sky or {}).get("wet", 0)
+    if wet < 0.2:
+        return []
+    return [(cx - int(w * wet) // 2, cx + int(w * wet) // 2) for cx, w in ((40, 34), (168, 42))]
+
+
+def weather_layer(fr, view, sky, n, L, front):
+    """Draw the weather into the scene band of frame `fr`: behind the mascot (front=False) or in front."""
+    import random
+    from PIL import Image, ImageDraw
+    lay = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    d = ImageDraw.Draw(lay)
+    kind, level, band = sky["kind"], sky.get("level", 1), GROUND - SCENE_Y
+    rnd = random.Random(11)
+    if not front:
+        if sky.get("night") and kind == "clear":                   # a starry evening and a little moon
+            for j in range(26):
+                sx, sy = rnd.randrange(4, W - 4), rnd.randrange(SCENE_Y + 4, SCENE_Y + 46)
+                twinkle = (n // 4 + j) % 6 == 0
+                d.rectangle([sx, sy, sx + 1, sy + 1], fill=(85, 85, 95) if twinkle else (225, 222, 200))
+            d.ellipse([214, 38, 228, 52], fill=CREAM)
+            d.ellipse([218, 35, 232, 49], fill=BG)
+        if drawing.flash is not None and n - drawing.flash in (0, 2):        # lightning: flash, dark, flash
+            d.rectangle([0, SCENE_Y, W, GROUND], fill=(52, 52, 68))
+            bx = 40 + (L * 37) % 150
+            d.line([bx, SCENE_Y, bx - 8, SCENE_Y + 18, bx + 4, SCENE_Y + 22, bx - 6, SCENE_Y + 46],
+                   fill=(250, 245, 200), width=3)
+        if kind in ("rain", "storm", "freezing"):
+            lvl = 3 if kind == "storm" else 2 if kind == "freezing" else level
+            count, spd = {1: 10, 2: 18, 3: 28}[lvl], {1: 5, 2: 8, 3: 11}[lvl]
+            slant, length, width = (1, 3, 6)[sky.get("wind", 0)], 4 if lvl == 1 else 7, 1 if lvl == 1 else 2
+            if view.get("state") == "working":                     # lighter while busy: smaller, faster uploads
+                count, width = count * 3 // 5, 1
+            for j in range(count):
+                x0, y0 = rnd.randrange(W + 20), rnd.randrange(band)
+                yy = _cyc(y0, n, L, band, spd)
+                x = (x0 + int(yy * slant / 8)) % (W + 20) - 10
+                y = SCENE_Y + yy
+                drop = SLEET_C if kind == "freezing" else RAIN_C
+                d.line([x, y, x + slant, y + length], fill=drop, width=width)
+                if band - yy < spd:                                # splash where it lands
+                    d.rectangle([x - 2, GROUND - 3, x - 1, GROUND - 2], fill=drop)
+                    d.rectangle([x + 3, GROUND - 3, x + 4, GROUND - 2], fill=drop)
+            if kind == "freezing":                                 # some of it is already ice: pellets that bounce
+                for j in range(4 if view.get("state") == "working" else 8):
+                    x0, y0 = rnd.randrange(W), rnd.randrange(band)
+                    yy = _cyc(y0, n, L, band, 7)
+                    y = SCENE_Y + yy if band - yy > 7 else GROUND - 4 - (3 if (n + j) % 2 else 0)
+                    d.rectangle([x0, y, x0 + 2, y + 2], fill=ICE_C)
+        if kind == "snow":
+            count, spd = {1: 12, 2: 20, 3: 30}[level], {1: 1.5, 2: 2.0, 3: 2.6}[level]
+            for j in range(count):
+                x0, y0, ph, sz = rnd.randrange(W), rnd.randrange(band), rnd.random() * 6.3, rnd.choice((2, 2, 3))
+                yy = _cyc(y0, n, L, band, spd)
+                x = (x0 + 3 * _wave(n, L, 14, ph) + yy * sky.get("wind", 0) * 0.4) % W
+                d.rectangle([x, SCENE_Y + yy, x + sz - 1, SCENE_Y + yy + sz - 1], fill=SNOW_C)
+            d.rectangle([0, GROUND - 1 - level, W, GROUND + 1], fill=(205, 210, 222))     # snow on the ground
+        if kind == "hail":
+            for j in range(12):
+                x0, y0 = rnd.randrange(W), rnd.randrange(band)
+                yy = _cyc(y0, n, L, band, 9)
+                y = SCENE_Y + yy if band - yy > 9 else GROUND - 4 - (3 if n % 2 else 0)   # bounce
+                d.rectangle([x0, y, x0 + 2, y + 2], fill=(232, 236, 245))
+        if kind == "fog":
+            for fy, sp in ((52, 0.6), (74, 1.0)):
+                haze(d, fy, _cyc(0, n, L, 72, sp), 2 + level)
+        if sky.get("wind"):                                       # leaves and bits blowing past
+            strong = sky["wind"] == 2
+            for j in range(9 if strong else 5):
+                x0, y0, ph = rnd.randrange(W + 30), rnd.randrange(SCENE_Y + 6, GROUND - 6), rnd.random() * 6.3
+                x = _cyc(x0, n, L, W + 30, 11 if strong else 7) - 15
+                y = y0 + 5 * _wave(n, L, 10, ph)
+                w, h = (5, 3) if (n + j) % 4 < 2 else (3, 5)          # tumbling
+                d.rectangle([x, y, x + w - 1, y + h - 1], fill=LEAF_C[j % 3])
+            if strong:                                            # the Košava howls
+                for j in range(3):
+                    y = SCENE_Y + 14 + j * 22
+                    x = _cyc(j * 70, n, L, W + 40, 16) - 20
+                    d.line([x, y, x + 16, y], fill=(95, 95, 100), width=1)
+        if sky.get("temp") == "hot" and sky.get("sunny"):          # heat shimmer over the ground
+            for j, sx in enumerate((24, 76, 132, 190)):
+                y = GROUND - 4 - _cyc(j * 4, n, L, 16, 0.7)
+                d.line([sx, y, sx + 3, y - 1, sx + 6, y, sx + 9, y - 1], fill=(160, 140, 90), width=1)
+        for x0, x1 in puddle_spans(sky):                          # puddles
+            d.rectangle([x0, GROUND - 1, x1, GROUND + 1], fill=PUDDLE_C)
+            d.line([x0 + (x1 - x0) // 3, GROUND - 1, x0 + (x1 - x0) // 2, GROUND - 1], fill=SPLASH[1])
+        if kind == "freezing":
+            d.line([0, GROUND - 1, W, GROUND - 1], fill=ICE_C)        # icy ground
+    else:
+        if kind == "freezing":                                    # icicles along the top, with a glint
+            for k, x in enumerate(range(8, W, 16)):
+                ln = 5 + (x * 7) % 7
+                d.polygon([(x - 3, SCENE_Y), (x + 3, SCENE_Y), (x, SCENE_Y + ln)], fill=ICE_C)
+                if (n // 3) % 15 == k % 15:
+                    d.rectangle([x - 1, SCENE_Y + ln - 2, x, SCENE_Y + ln - 1], fill=(255, 255, 255))
+        if kind == "fog":                                         # one bank of fog in front
+            haze(d, 96, _cyc(30, n, L, 72, 1.4), 3)
+    if view.get("clock"):                                         # keep the clock and date readable
+        d.rectangle([0, 44, 126, 104], fill=(0, 0, 0, 0))
+    band_img = lay.crop((0, SCENE_Y, W, GROUND + 3))
+    fr.paste(band_img, (0, SCENE_Y), band_img)
+
+
+def haze(d, y, off, rows):
+    """A drifting bank of fog: soft clumps of dotted pixels, `rows` dots tall."""
+    for cx in range(-72, W + 72, 72):
+        for k, (dx, w) in enumerate(((0, 34), (40, 22))):
+            x0 = int(cx + off + dx)
+            for r in range(rows):
+                for px in range(x0 + (r % 2) * 2, x0 + w - abs(r - rows // 2) * 4, 4):
+                    d.rectangle([px, y + r * 2, px + 1, y + r * 2 + 1], fill=(105, 105, 112))
+
+
+def draw_umbrella(d, x, oy, look, sit, stage, hat=""):
+    """The mascot's umbrella, held in the back hand above its head (and above any hat)."""
+    rows = UMBRELLA[stage]
+    top = oy + (2 if sit else 0) * S
+    lift = min(4, (len(HATS[hat][1]) - HATS[hat][2]) * (S // 2)) if hat in HATS else 0
+    bottom = top - lift - 4                                   # held in front: it may overlap the top of a hat
+    back = x + S + 3 if look >= 0 else x + 13 * S - 3
+    d.rectangle([back - 1, bottom, back, top + 3 * S], fill=(130, 130, 135))     # the stick
+    x0, y0 = back - len(rows[0]) * P // 2, bottom - len(rows) * P
+    for ry, row in enumerate(rows):
+        for rx, ch in enumerate(row):
+            if ch != ".":
+                d.rectangle([x0 + rx * P, y0 + ry * P, x0 + rx * P + P - 1, y0 + ry * P + P - 1], fill=UMBRELLA_C[ch])
+
+
+def draw_breath(d, x, oy, look, sit, phase):
+    """A little cloud of frosty breath; phase 0..4."""
+    fx = x + 13 * S + 2 if look >= 0 else x + S - 2
+    fy = oy + ((2 if sit else 0) + 4) * S
+    col = mix((215, 225, 240), BG, phase / 5)
+    for k, (dx, dy, sz) in enumerate(((0, 0, 3), (4, -3, 3), (8, -2, 2))):
+        if k <= phase:
+            sx = fx + (1 if look >= 0 else -1) * (dx + phase * 3)
+            d.rectangle([sx, fy + dy - phase * 2, sx + sz - 1, fy + dy - phase * 2 + sz - 1], fill=col)
