@@ -12,6 +12,7 @@ import re
 from buddy.ci import ci_status, running_text
 from buddy.config import CONFIG, LAST_SEEN, STATE_DIR, STATUS, _load, _write_json, log
 from buddy.eggs import EGGS, egg_for_music
+from buddy.eggs.base import Egg
 from buddy.hooks import REACTION_SECS, REST_SECS, SESSIONS, STREAK, WEATHER_REACTION_SECS
 from buddy.moments import break_due, dog_visit, rare_moment, season
 from buddy.outside import outside
@@ -407,6 +408,8 @@ def apply_outside(view, music, egg, game=""):
     """Put music and easter eggs on a built view (previews use this too)."""
     view["music"], view["egg"], view["card"] = music, egg, False
     if view["state"] != "idle":
+        if egg in EGGS and type(EGGS[egg]).own_sky is not Egg.own_sky:
+            view["sky"] = EGGS[egg].own_sky(view.get("sky"))      # its weather at work too (Kino: snow)
         return view                                 # busy: just headphones / the outfit
     if music:                                       # a now-playing card instead of the headline
         view["card"] = True

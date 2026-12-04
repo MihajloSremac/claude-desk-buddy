@@ -339,7 +339,7 @@ over the scene to beam something up. They're homages drawn in the mascot's own p
 <table>
   <tr>
     <td align="center" width="50%"><img src="docs/egg-kino.gif" width="240"><br><sub>On stage before a constructivist poster, a red guitar at the mic, the crowd holding up lighters. It's always snowing at this gig (or raining, or storming), never sunny or hot, and the scarf comes out</sub></td>
-    <td align="center" width="50%"><img src="docs/egg-kino-work.gif" width="240"><br><sub>At work: the black jacket, the hair and a scarf (not on a hot day), КИНО in the corner behind everything</sub></td>
+    <td align="center" width="50%"><img src="docs/egg-kino-work.gif" width="240"><br><sub>At work: the black jacket, the hair and the scarf, КИНО in the corner behind everything, and the snow keeps falling</sub></td>
   </tr>
 </table>
 

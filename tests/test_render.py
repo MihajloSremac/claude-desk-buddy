@@ -112,3 +112,9 @@ class KinoSnow(unittest.TestCase):
             self.assertEqual(sky["kind"], want, (kind, temp))
             self.assertNotEqual(sky["temp"], "hot")
         self.assertEqual(own(None)["kind"], "snow")
+
+    def test_at_work_too(self):
+        v = apply_outside({**BASE, "state": "working", "sky": {**STORM, "kind": "clear", "temp": "hot"}}, None, "kino")
+        self.assertEqual(v["sky"]["kind"], "snow")
+        v = apply_outside({**BASE, "state": "working", "sky": {**STORM, "kind": "clear"}}, None, "metro")
+        self.assertEqual(v["sky"]["kind"], "clear")              # (other eggs keep the real weather at work)
