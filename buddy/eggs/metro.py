@@ -179,6 +179,7 @@ def draw_surface(d, i, n):
 class _Ranger(Outfit):
     jacket = RANGER                 # a Ranger's jacket under a tactical vest
     jacket_top = 5                  # (under the Spartan helmet, its chin shows)
+    trousers, shoes, shoe_h = (92, 98, 76), (66, 50, 36), 8     # worn field trousers tucked into leather boots
 
     def body(self, m):
         draw_ranger_vest(m.d, m.x, m.oy, m.y, m.top, m.bh, m.look, m.widen, m.s)

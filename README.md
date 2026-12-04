@@ -309,7 +309,7 @@ style, never the games' art.
 <table>
   <tr>
     <td align="center" width="50%"><img src="docs/egg-metro.gif" width="240"><br><sub>A ruined skyline with a snapped spire, a dead tree, a rusted wreck, the red M on a pole and crows overhead. A rucksack with a bedroll on its back; the visor mists up and gets wiped.</sub></td>
-    <td align="center" width="50%"><img src="docs/egg-metro-work.gif" width="240"><br><sub>At work: the Spartan helmet with its red mark, the Ranger vest, the rifle slung over its rucksack, and МЕТРО over the ruins</sub></td>
+    <td align="center" width="50%"><img src="docs/egg-metro-work.gif" width="240"><br><sub>At work: the Spartan helmet with its red mark, the Ranger vest, field trousers tucked into boots, the rifle slung over its rucksack, and МЕТРО over the ruins</sub></td>
   </tr>
 </table>
 

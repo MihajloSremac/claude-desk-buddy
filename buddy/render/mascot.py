@@ -46,6 +46,7 @@ class Outfit:
     sleeves = None      # arm colour when it isn't the jacket's (steel arms...)
     trousers = None     # leg colour (None: the mascot's own)
     shoes = None        # colour of the bottom of each leg
+    shoe_h = 3          # how far up the leg it goes (px): taller for boots
 
     def body(self, m):
         pass
@@ -168,8 +169,8 @@ def draw_mascot(d, x, y, legs=0, eyes="open", look=0, arms="down", sit=False, sq
             leg_c = o.trousers if o and o.trousers else color
             d.rectangle([x + lx * s + dx, ly, x + (lx + 1) * s - 1 + dx, y + 10 * s - 1 - lift], fill=leg_c)
             if o and o.shoes:
-                d.rectangle([x + lx * s + dx, y + 10 * s - 3 - lift, x + (lx + 1) * s - 1 + dx, y + 10 * s - 1 - lift],
-                            fill=o.shoes)
+                d.rectangle([x + lx * s + dx, y + 10 * s - o.shoe_h - lift, x + (lx + 1) * s - 1 + dx,
+                             y + 10 * s - 1 - lift], fill=o.shoes)
     if o:
         o.finish(m)
     if phones:                                                  # headphones: a band arching clear of the head,
