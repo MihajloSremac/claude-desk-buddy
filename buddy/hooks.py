@@ -88,14 +88,23 @@ def reaction_for(ev, failed, fails=0, rough=False):
     if m:
         if any(bad in out for bad in ("error", "failed", "not mergeable")):
             return None
+        if m.group(1) == "merge" and friday_afternoon(now):
+            return {"kind": "friday", "text": "Merged on a Friday?!", "detail": detail, "ts": now}
         return {"kind": "party", "text": "PR opened!" if m.group(1) == "create" else "PR merged!", "detail": detail, "ts": now}
     m = re.search(r"\bgit\b[^|;&]*?\b(commit|push)\b", cmd)
     if not m:
         return None
     if any(bad in out for bad in ("nothing to commit", "fatal:", "error:", "rejected")):
         return None
+    if m.group(1) == "push" and friday_afternoon(now):
+        return {"kind": "friday", "text": "Pushed on a Friday?!", "detail": detail, "ts": now}
     text = "Committed!" if m.group(1) == "commit" else "Pushed!"
     return {"kind": "party", "text": text, "detail": detail, "ts": now}
+
+
+def friday_afternoon(now):
+    lt = time.localtime(now)
+    return lt.tm_wday == 4 and lt.tm_hour >= 16
 
 
 TEST_RE = re.compile(r"(?:^|[;&|(]|\bthen\b|\bdo\b)\s*(?:\w+=\S*\s+)*"            # a command start, maybe FOO=1 …

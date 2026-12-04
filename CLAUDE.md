@@ -56,6 +56,7 @@ outside.py (music playing, games running) ─ eggs/ ────────┤
 | `view.py` | `build_view()`: sessions + limits + weather + music/games → the view; `apply_outside()`, `occasion()` (hats) |
 | `weather.py` | `weather()` fetch and cache, `sky_for()` → `view["sky"]`, `busy_sky()` |
 | `outside.py` | `outside()`: polls media controls (`_media_windows` winrt / `_media_linux` playerctl) and `running_game()` |
+| `moments.py` | now and then, from the clock alone: `rare_moment` (bird/ufo/star), `dog_visit`, `break_due`, `season` |
 | `eggs/` | one file per easter egg + `base.py` (the `Egg` hooks) + `__init__.py` (the registry, `egg_for_music`...) |
 | `render/canvas.py` | geometry (`S`, `GROUND`, `SCENE_Y`), `pixel_sprite`, `spark`, `draw_shadow` |
 | `render/mascot.py` | `draw_mascot()`, `HATS`, `Outfit` / `OUTFITS`, props (`PROPS`, `prop_rows`, `draw_prop`) |
@@ -63,13 +64,15 @@ outside.py (music playing, games running) ─ eggs/ ────────┤
 | `render/scenes.py` | one function per state (`working`, `napping`...) taking a `Stage`; `SCENES`; `scene_frames()` |
 | `render/scenery.py` | shared scene pieces: walls, hourglass, calendar, bug, confetti, `walk_plan`, `hop_squish` |
 | `render/sky.py` | `weather_layer()` (rain, snow, fog, puddles, lightning), umbrella, frosty breath, `SCARE` |
+| `render/moments.py`, `render/dogs.py` | the bird (`bird_on_head`), UFO, shooting star, `season_layer()`; `draw_dog()` in three coats |
 | `render/frame.py` | `drawing`: the frame being drawn and this GIF's thunderclap, shared while a GIF renders |
 | `render/gif.py` | `render_gif()`: header + scene + weather per frame, the address in the header, hand-over rotation |
 | `daemon.py`, `process.py`, `device.py` | the updater loop; starting/stopping it; the screen's HTTP API |
 | `autostart.py`, `cli.py` | login autostart; the command line and `preview` |
 
 State that lives between updates (all inside the updater process): `outside._outside` (polling), `yakuza._ROT`
-(scene rotation), `view._EGG_LOG`, `header._art` (cover cache), `fonts._fonts`, `view._stats_cache`.
+(scene rotation), `view._EGG_LOG`, `header._art` (cover cache), `fonts._fonts`, `view._stats_cache`. On disk:
+`recap.json` (the evening recap, once a day), `streak.json` (continuous work: tiredness and the break nudge).
 
 ### Adding an easter egg
 
@@ -106,7 +109,8 @@ headphones. Preview: `preview idle egg=metro`, `preview idle music="Song|Artist"
   5. Commit the images with the change. GitHub caches README images for a few minutes: a stale picture
      right after a push is the cache (Ctrl+F5), not a missing update.
 - Previews: `python3 claude_screen.py preview <state>[:prop]` (states: working, thinking, needs_you, done, idle,
-  party, passed, comeback, bug, tableflip, compacting, fresh, limited; props: pencil, terminal, magnifier, globe,
+  party, passed, comeback, bug, tableflip, compacting, fresh, limited, stretch, friday, recap; moments:
+  `moment=bird|ufo|star dog=blue|pied|red season=autumn|spring|fireflies`; props: pencil, terminal, magnifier, globe,
   wrench, buddy, coffee), then look at `preview_sheet.png`. `key=value` args override the view, e.g.
   `preview working hat=santa tired=2 agents=3 trail=Read,Grep,Edit` or `preview idle clock=14:05 weather=rain:7`.
   Limits: `preview limited limit=5h` / `limit=7d days_left=3`, add `napping=1 clock=14:05` for the nap against
@@ -126,6 +130,11 @@ headphones. Preview: `preview idle egg=metro`, `preview idle music="Song|Artist"
   then window titles, skipping `NOT_GAMES` (browsers, terminals, viewers) and file-ish titles (`FILE_TITLE`).
   Users add their own words per egg in `"egg_words"`. The log says "easter egg: … (why)". Config:
   `"music": false`, `"games": false`.
+- Now and then (`moments.py`): everything is decided from the clock in fixed slots (rare moments: 15 min slots,
+  ~30% get one for 75 s; dogs: 20 min slots, half of them), so the view stays the same between updates and only
+  changes when one starts or ends. Never use `random` without a seed in drawing code: the same view must draw the
+  same GIF (a test checks). Seasons only while napping (busy loops must stay small) and make the nap use the
+  short loop, like rain. The break nudge and the recap are states (`stretch`, `recap`); Friday is a reaction.
 - Hats: `occasion()` picks santa / newyear / pumpkin / birthday; the birthday is `"birthday": "MM-DD"` in
   `~/.claude/claude-screen.json` (personal, never in the repo). Same file: `"weather": "<town>"` (Open-Meteo).
 - Weather: `weather()` fetches Open-Meteo every 30 min (all states) and keeps `wet`, `last_rain`,

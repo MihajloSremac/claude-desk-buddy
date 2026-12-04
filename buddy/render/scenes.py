@@ -8,7 +8,9 @@ from buddy.render.canvas import GROUND, NOTE_ROWS, P, S, SCENE_Y, draw_shadow, p
 from buddy.render.fonts import font
 from buddy.render.frame import drawing
 from buddy.render.header import HELPER
+from buddy.render.dogs import draw_dog
 from buddy.render.mascot import PROP_COLORS, draw_mascot, draw_prop, prop_rows
+from buddy.render.moments import bird_on_head, draw_shooting_star, draw_ufo, head_top
 from buddy.render.scenery import (
     BUG_COLORS, BUG_LEGS, BUG_SPRITE, DUST_FADE, DUST_SPECKS, draw_calendar, draw_confetti, draw_hourglass,
     draw_tumbleweed, draw_wall, hop_squish, make_confetti, walk_plan,
@@ -71,6 +73,8 @@ class Stage:
             draw_umbrella(d, x, y, look, sit, umb, k.get("hat", ""))
         if cold and n % 16 < 5:
             draw_breath(d, x, y, look, sit, n % 16)
+        if view.get("moment") == "bird" and not umb:              # a bird has landed on it
+            bird_on_head(d, x, a[1], k, self.state == "idle" and sit, n, drawing.length)
         if scare and n - drawing.flash < 4:                       # "!" on the side it faces, clear of the umbrella
             ex = x + 14 * S + 6 if look >= 0 else x - 6
             d.text((ex, y + (2 if sit else 0) * S - 2), "!", fill=YELLOW, font=font(16), anchor="mm")
@@ -85,6 +89,9 @@ class Stage:
         if view["sweaty"]:
             dy = (i * 3) % 18
             d.rectangle([x + 14 * S + 2, y + dy, x + 14 * S + 5, y + dy + 6], fill=BLUE)
+
+
+DOG_GAP = 64                                          # how far behind the mascot your dog trots (px of path)
 
 
 def working(st):
@@ -110,6 +117,7 @@ def working(st):
         return plan[-1]["x"], plan[-1]["dir"]
 
     n_help = max(view.get("agents", 0), 1 if prop == "buddy" else 0)
+    dog = view.get("dog")
     steps, kicks, puddles = 0, [], puddle_spans(view.get("sky"))
     for i, fr in enumerate(plan):
         x, dr, kind, k = fr["x"], fr["dir"], fr["kind"], fr.get("k", 0)
@@ -155,6 +163,12 @@ def working(st):
                 hl = "apbp"[int((cum[i] + off) // 6) % 4] if kind == "walk" else 0
                 draw_mascot(d, hx + 21, GROUND - 8 - 10 * 3 - (1 if hl == "p" else 0), legs=hl, look=hd, s=3,
                             hat=view.get("hat", ""), color=HELPER)
+            if dog:                                           # your dog trots along behind, waits when it stops
+                gone = cum[i] - DOG_GAP
+                gx, gd = path_at(gone)
+                moving = kind == "walk"
+                draw_dog(d, gx + 7 * S - 21, GROUND, dog, "trot" if moving else "stand", gd,
+                         step=int(gone // 7), wag=0 if moving else i // 2)
             y = base_y + bob
             if kind == "act":
                 act(d, x, y, k)
@@ -215,6 +229,8 @@ def thinking(st):
 
         def f(d, bob=bob, dots=dots, i=i, yawn=yawn):
             ground(d)
+            if view.get("dog"):                               # sitting by, looking up at it
+                draw_dog(d, mx_c - 44, GROUND, view["dog"], "sit", 1, wag=i // 3)
             mascot(d, mx_c, base_y + bob, eyes="blink" if i % 24 == 17 else "up", look=1, yawn=yawn)
             for k in range(dots):
                 r = 3 + k * 2
@@ -508,7 +524,7 @@ def listening(st):
     view, mascot, base_y, mx_c, ground = st.view, st.mascot, st.base_y, st.mx_c, st.ground
     frames = []
     ix = 130 if view.get("clock") else mx_c
-    busy = busy_sky(view.get("sky"))
+    busy = busy_sky(view.get("sky")) or bool(view.get("season"))
     n_m, dur = (96, 100) if busy else (32, 125)
     for i in range(n_m):
         def f(d, i=i):
@@ -533,7 +549,8 @@ def napping(st):
     if lim and view.get("clock"):
         ix -= 4                                             # room for the wall on the right
     wx0 = ix + 14 * S + 2
-    busy = busy_sky(view.get("sky"))
+    busy = busy_sky(view.get("sky")) or bool(view.get("season"))     # (falling leaves change every frame too)
+    moment, dog = view.get("moment"), view.get("dog")
     # Rain etc. changes every pixel, so that loop is shorter (~10 s instead of a minute) but plays at 10 fps
     # so the rain looks like rain; the mascot itself keeps its sleepy pace (`slow` frames per step).
     n_nap, slow = (96, 2) if busy else (240, 1)
@@ -545,6 +562,10 @@ def napping(st):
 
         def f(d, i=i, peek=peek, stretch=stretch, look=look):
             ground(d)
+            if moment == "star":
+                draw_shooting_star(d, i, n_nap)
+            elif moment == "ufo":
+                draw_ufo(d, ix + 7 * S, head_top(ix, base_y, True, hat=view.get("hat", ""))[1], i, n_nap)
             if lim == "7d":
                 draw_wall(d, wx0, wx0 + 22, GROUND - SCENE_Y - 6)
                 draw_calendar(d, wx0 + 1, SCENE_Y + 18, view.get("days_left") or 7,
@@ -557,6 +578,8 @@ def napping(st):
                 mascot(d, ix, base_y - 2, sit=True, arms="up", yawn=True)
             else:
                 mascot(d, ix, base_y + breathe, sit=True, eyes="peek" if peek else "closed", look=look)
+            if dog and not lim:                               # curled up beside it, head towards it
+                draw_dog(d, 198, GROUND, dog, "curl", -1, breathe=breathe, wag=i if peek or stretch else 0)
             if peek or stretch or (drawing.flash is not None and 0 <= i - drawing.flash < len(SCARE)):
                 return                                      # no z's while peeking, stretching or startled
             for k in range(3):
@@ -568,11 +591,102 @@ def napping(st):
     return frames
 
 
+def take_a_break(st):
+    """Every 30 min of nonstop work: a stretch, a lean each way, a couple of squats, and a glass of water."""
+    mascot, base_y, mx_c, ground = st.mascot, st.base_y, st.mx_c - 16, st.ground
+    frames = []
+    for i in range(32):
+        part, k = divmod(i, 8)
+        if part == 0:                                     # reach up tall
+            dx, sq, look, arms, eyes = 0, (-1, -2, -3, -3, -3, -2, -1, 0)[k], 0, "up", "closed" if 1 < k < 6 else "open"
+        elif part == 1:                                   # lean left...
+            dx, sq, look, arms, eyes = -(0, 2, 4, 4, 4, 4, 2, 0)[k], 0, -1, "up", "happy"
+        elif part == 2:                                   # ...and right
+            dx, sq, look, arms, eyes = (0, 2, 4, 4, 4, 4, 2, 0)[k], 0, 1, "up", "happy"
+        else:                                             # two squats
+            dx, sq, look, arms, eyes = 0, (0, 4, 7, 4, 0, 4, 7, 4)[k], 0, "half", "open"
+
+        def f(d, i=i, dx=dx, sq=sq, look=look, arms=arms, eyes=eyes):
+            ground(d)
+            mascot(d, mx_c + dx, base_y, squish=sq, look=look, arms=arms, eyes=eyes)
+            bx, by = mx_c + 14 * S + 14, base_y - 10            # a thought bubble with a glass of water in it
+            d.rounded_rectangle([bx, by, bx + 30, by + 32], 7, fill=CREAM)
+            d.polygon([(bx + 4, by + 26), (bx - 6, by + 38), (bx + 12, by + 30)], fill=CREAM)
+            gx, gy = bx + 8, by + 6
+            d.polygon([(gx, gy), (gx + 14, gy), (gx + 12, gy + 20), (gx + 2, gy + 20)], fill=(205, 210, 215))
+            lvl = 8 + (i // 4) % 2                                  # the water sloshes a little
+            d.polygon([(gx + 1, gy + lvl), (gx + 13, gy + lvl), (gx + 11, gy + 19), (gx + 3, gy + 19)], fill=BLUE)
+            d.rectangle([gx + 3, gy + 2, gx + 4, gy + 15], fill=(240, 242, 245))          # a glint
+        frames.append((f, 120))
+    return frames
+
+
+def friday_push(st):
+    """Pushed on a Friday afternoon: sweat, shake, check the calendar... it's probably fine."""
+    mascot, base_y, mx_c, ground = st.mascot, st.base_y, st.mx_c - 18, st.ground
+    frames = []
+    hops = [0] * 14 + [0, 4, 7, 8, 7, 4, 0, 0]
+    for i in range(22):
+        h, sq = hops[i], hop_squish(hops, i) if i >= 14 else 0
+
+        def f(d, i=i, h=h, sq=sq):
+            ground(d)
+            draw_shadow(d, mx_c + 7 * S, h)
+            cx, cy = mx_c + 14 * S + 16, base_y - 8                    # the calendar: FRI, in red
+            d.rounded_rectangle([cx, cy, cx + 34, cy + 34], 4, fill=CREAM)
+            d.rectangle([cx, cy, cx + 34, cy + 9], fill=RED)
+            for rx in (cx + 8, cx + 25):
+                d.rectangle([rx, cy - 3, rx + 1, cy + 2], fill=DIM)
+            d.text((cx + 17, cy + 22), "FRI", fill=BG, font=font(13), anchor="mm")
+            if i < 10:                                              # oh no: shaking, sweating, eyes on the date
+                shake = 1 if i % 2 else -1
+                mascot(d, mx_c + shake, base_y, eyes="worried", look=1, arms="half" if i % 4 < 2 else "down")
+                for k, (sx, sy) in enumerate(((mx_c + 2, base_y + 4), (mx_c + 14 * S - 2, base_y + 2))):
+                    dy = ((i + k * 3) * 4) % 16
+                    d.rectangle([sx, sy + dy, sx + 3, sy + dy + 5], fill=BLUE)
+                if i < 4:
+                    d.text((cx + 40, cy + 2), "!", fill=YELLOW, font=font(16), anchor="mm")
+            elif i < 14:                                            # a deep breath...
+                mascot(d, mx_c, base_y, eyes="closed", squish=(-1, -2, -2, -1)[i - 10])
+            else:                                                   # ...it's fine. It's fine!
+                mascot(d, mx_c, base_y - h, eyes="happy", arms="up" if h else "down", squish=sq)
+        frames.append((f, 110))
+    return frames
+
+
+def recap(st):
+    """The end of the day, the first nap after 18:00: a little card with what got done today."""
+    view, mascot, base_y, ground = st.view, st.mascot, st.base_y, st.ground
+    r = view.get("recap") or {}
+    ix = 144
+    rows = [(GREEN, f"{r.get('commits', 0)} commit{'s' * (r.get('commits', 0) != 1)}"),
+            (YELLOW, f"{r.get('tools', 0)} tools"),
+            (BLUE, f"{r.get('time') or '-'} active"),
+            (ORANGE, f"{r.get('sessions', 0)} session{'s' * (r.get('sessions', 0) != 1)}")]
+    frames = []
+    for i in range(24):
+        def f(d, i=i):
+            ground(d)
+            d.text((12, SCENE_Y + 6), "TODAY", fill=DIM, font=font(11), anchor="lm")
+            for k, (c, text) in enumerate(rows):
+                y = SCENE_Y + 21 + k * 15
+                d.rectangle([12, y - 3, 17, y + 2], fill=c)
+                d.text((25, y), text, fill=CREAM, font=font(13), anchor="lm")
+            proud = (i // 6) % 4 == 1
+            mascot(d, ix, base_y, sit=True, eyes="happy" if i % 12 < 9 else "closed", arms="up" if proud else "down")
+            for k, (sx, sy) in enumerate(((ix + 4, base_y - 2), (ix + 14 * S + 6, base_y + 2), (ix + 70, base_y - 8))):
+                if (i + k * 4) % 12 < 6:
+                    spark(d, sx, sy, 5, YELLOW, 1)
+        frames.append((f, 150))
+    return frames
+
+
 # Scenes by state. The rest are decided in scene_frames: hitting a limit (until it naps against the wall),
 # an easter egg's own scene, listening to music, and napping.
 SCENES = {"working": working, "thinking": thinking, "needs_you": needs_you, "done": done, "party": party,
           "bug": bug, "compacting": compacting, "tableflip": tableflip, "rainstart": weather_turned,
-          "snowstart": weather_turned, "passed": tests_passed, "comeback": tests_passed, "fresh": fresh}
+          "snowstart": weather_turned, "passed": tests_passed, "comeback": tests_passed, "fresh": fresh,
+          "stretch": take_a_break, "friday": friday_push, "recap": recap}
 
 
 def scene_frames(view):

@@ -147,6 +147,54 @@ dresses for it.
 A Santa hat from 1 to 26 December, a party hat on 31 December and 1 January, a pumpkin from 24 to 31 October,
 and a birthday hat on yours (see [Make it yours](#make-it-yours)).
 
+### Now and then
+
+Little things that happen on their own, so there's always a reason to glance over. About once an hour, for
+a minute or so, something rare turns up:
+
+<table>
+  <tr>
+    <td align="center" width="33%"><img src="docs/moment-bird-nap.gif" width="200"><br><sub>A robin lands on its hat; the stretch sends it off</sub></td>
+    <td align="center" width="33%"><img src="docs/moment-ufo.gif" width="200"><br><sub>A UFO stops by. It peeks with one eye</sub></td>
+    <td align="center" width="33%"><img src="docs/moment-star.gif" width="200"><br><sub>A shooting star on a clear evening</sub></td>
+  </tr>
+</table>
+
+**Your dogs** keep it company. Tell it which coats yours have (see [Make it yours](#make-it-yours)) and,
+about half the time, one of them is around: trotting along while it works, waiting while it thinks, asleep
+next to it while it naps. These three are Staffies in grey-blue, pied and red.
+
+<table>
+  <tr>
+    <td align="center" width="33%"><img src="docs/moment-bird.gif" width="200"><br><sub>Trotting along (and a robin riding on top)</sub></td>
+    <td align="center" width="33%"><img src="docs/dog-think.gif" width="200"><br><sub>Sitting by while it thinks</sub></td>
+    <td align="center" width="33%"><img src="docs/dog-nap.gif" width="200"><br><sub>Asleep next to it, tail thumping when it stirs</sub></td>
+  </tr>
+</table>
+
+**Your day** gets a few moments too: a stretch and a glass of water after every 30 minutes of nonstop work
+(a small pomodoro: it lasts 45 seconds and then it's back to work), a nervous moment when you push on a
+Friday afternoon, and a recap card on the first nap after 18:00 with what got done today.
+
+<table>
+  <tr>
+    <td align="center" width="33%"><img src="docs/break.gif" width="200"><br><sub>Every 30 minutes of work: time for a break</sub></td>
+    <td align="center" width="33%"><img src="docs/friday.gif" width="200"><br><sub>Pushing on a Friday after 16:00</sub></td>
+    <td align="center" width="33%"><img src="docs/recap.gif" width="200"><br><sub>The end of the day: commits, tools, time</sub></td>
+  </tr>
+</table>
+
+**The seasons** drift past while it naps: leaves in October and November, blossoms in April and May,
+fireflies on summer evenings. (Rain, snow and wind take over when they come.)
+
+<table>
+  <tr>
+    <td align="center" width="33%"><img src="docs/season-autumn.gif" width="200"><br><sub>Autumn</sub></td>
+    <td align="center" width="33%"><img src="docs/season-spring.gif" width="200"><br><sub>Spring</sub></td>
+    <td align="center" width="33%"><img src="docs/season-fireflies.gif" width="200"><br><sub>A summer evening</sub></td>
+  </tr>
+</table>
+
 <details>
 <summary><b>Every little detail</b></summary>
 
@@ -326,8 +374,11 @@ the keys that are already there and add any of these:
   "weather": "Belgrade",
   "weather_units": "celsius",
   "egg_words": {"yakuza": ["Receive You", "For Faith"]},
+  "dogs": ["blue", "pied", "red"],
   "music": true,
-  "games": true
+  "games": true,
+  "breaks": true,
+  "recap": true
 }
 ```
 
@@ -339,7 +390,10 @@ the keys that are already there and add any of these:
   or coordinates are sent. Without it nothing is fetched and the sky stays clear.
 - **`egg_words`**: your own words for any easter egg (`metro`, `blasphemous`, `yakuza`, `kino`), matched in
   song titles, artists and game windows.
+- **`dogs`**: your dogs, one coat each: `"blue"` (grey-blue with a white chest), `"pied"` (white with grey-blue
+  patches) or `"red"` (red with a white blaze). Leave it out for no dogs.
 - **`music`** / **`games`**: set to `false` to turn off the now-playing card or the game scenes.
+- **`breaks`** / **`recap`**: set to `false` to turn off the break every 30 minutes or the evening recap.
 
 <details>
 <summary><b>More about the weather</b></summary>

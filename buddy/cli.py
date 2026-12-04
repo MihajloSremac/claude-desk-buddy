@@ -42,7 +42,9 @@ def preview(state=None, extras=()):
                    "bug": ("Oops, that failed", "npm test"), "fresh": ("Fresh limits!", "5h window reset"),
                    "passed": ("Tests passed!", "pytest -q"), "comeback": ("Finally, tests pass!", "pytest -q"),
                    "tableflip": ("3 fails in a row!", "npm run build"),
-                   "compacting": ("Tidying up memory…", "compacting the conversation")}
+                   "compacting": ("Tidying up memory…", "compacting the conversation"),
+                   "stretch": ("Time for a break", "30 min of work · stretch, sip water"),
+                   "friday": ("Pushed on a Friday?!", "git push"), "recap": ("That's a wrap!", "Here's your day")}
         view["headline"], view["detail"] = samples.get(state, ("", ""))
     if all(b[1] is None for b in view["bars"]):
         view["bars"], view["ctx"] = [("5h", 64, "2h10"), ("7d", 23, "2d4h")], 48
@@ -50,6 +52,11 @@ def preview(state=None, extras=()):
     if view["state"] != "working":
         view["trail"] = []
     view["music"], view["egg"], view["card"] = None, "", False
+    view["moment"], view["dog"], view["season"] = "", "", ""    # moment=bird|ufo|star dog=blue|pied|red season=autumn...
+    if view["state"] == "recap":
+        view["recap"] = {"sessions": 4, "tools": 212, "commits": 3, "time": "5h 20m"}
+        view["clock"] = view["date"] = ""
+        view["weather"] = None
     music, egg = None, ""
     for kv in extras:
         k, _, v = kv.partition("=")

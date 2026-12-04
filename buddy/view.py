@@ -7,11 +7,14 @@ import os
 import time
 from pathlib import Path
 
-from buddy.config import CONFIG, LAST_SEEN, STATUS, _load, log
+import re
+
+from buddy.config import CONFIG, LAST_SEEN, STATE_DIR, STATUS, _load, _write_json, log
 from buddy.eggs import EGGS, egg_for_music
 from buddy.hooks import REACTION_SECS, REST_SECS, SESSIONS, STREAK, WEATHER_REACTION_SECS
+from buddy.moments import break_due, dog_visit, rare_moment, season
 from buddy.outside import outside
-from buddy.weather import WEATHER_FILE, sky_for, weather
+from buddy.weather import RAINY, WEATHER_FILE, sky_for, weather
 
 
 def fmt_left(ts, now=None):
@@ -166,6 +169,11 @@ def build_view(now=None, extra_reaction=None):
     if reaction and state != "needs_you" and now - reaction["ts"] < reaction.get("secs", REACTION_SECS):
         state, head, detail = reaction["kind"], reaction["text"], reaction.get("detail", "")
 
+    if state in ("working", "thinking", "compacting", "done") and cfg.get("breaks", True) is not False:
+        mins = break_due(_load(STREAK), now)                       # a small pomodoro
+        if mins:
+            state, head, detail = "stretch", "Time for a break", f"{mins} min of work · stretch, sip water"
+
     if state == "idle":
         detail = today_stats() or detail or "zzz"
 
@@ -188,6 +196,11 @@ def build_view(now=None, extra_reaction=None):
     music, game, out_ts = outside(now, cfg)
     if out_ts:                                  # music on or a game running: you're at the computer, stay lit
         nap = min(nap, now - out_ts)
+    summary = None
+    if state == "idle" and not lim_napping and cfg.get("recap", True) is not False:
+        summary = evening_recap(now, nap)
+        if summary:
+            state, head, detail, napping_now = "recap", "That's a wrap!", "Here's your day", False
     heard = f"{music['artist']} {music['title']}" if music else ""
     egg = game[0] if game else egg_for_music(heard, cfg.get("egg_words"))
     if egg != _EGG_LOG[0]:                      # say what turned it on (or off) in the log
@@ -219,6 +232,20 @@ def build_view(now=None, extra_reaction=None):
             # the screen is dark at night while idle, so don't keep re-uploading a clock nobody sees
             "clock": time.strftime("%H:%M", time.localtime(now)) if napping_now and not dark(state, nap, now) else "",
             "date": time.strftime("%a %d %b", time.localtime(now)) if napping_now else ""}
+    if summary:
+        view["recap"] = summary
+    # now and then: a bird, a UFO, a shooting star; one of your dogs; the season (buddy/moments.py)
+    nap_scene = state == "idle" and not lim_napping and not music
+    calm = not sky or (sky["kind"] not in RAINY + ("snow", "fog") and not sky["wind"])
+    view["moment"] = view["dog"] = view["season"] = ""
+    if not egg and not is_dark:
+        if nap_scene or state in ("working", "thinking"):
+            view["moment"] = rare_moment(now, nap_scene, sky)
+            if view["moment"] == "bird" and sky and sky["kind"] in RAINY:
+                view["moment"] = ""                                 # (under the umbrella)
+            view["dog"] = dog_visit(now, cfg.get("dogs"))
+        if calm and state == "idle":                              # (while it naps: busy loops must stay small)
+            view["season"] = season(now, sky)
     last_activity = max([r.get("ts", 0) for r in sessions] + [0])
     meta = {"quiet_for": now - last_activity, "open_sessions": len(sessions), "last_activity": last_activity,
             "napping_for": nap,
@@ -245,15 +272,17 @@ def prop_for(tool):
     return "wrench"
 
 
-_stats_cache = [0.0, ""]
+_stats_cache = [0.0, None]
+COMMIT_RE = re.compile(r"\bgit\b[^|;&]*?\bcommit\b")
 
 
-def today_stats():
-    """'3 sessions · 212 tools · 96k tok' for today, from the Claude Code transcripts (cached 5 min)."""
-    if time.time() - _stats_cache[0] < 300:
+def today_numbers():
+    """Today's work, from the Claude Code transcripts (cached 5 min): sessions, tool calls, output tokens,
+    commits, and active seconds (time between replies, gaps over 10 minutes left out)."""
+    if time.time() - _stats_cache[0] < 300 and _stats_cache[1] is not None:
         return _stats_cache[1]
     midnight = time.mktime(time.localtime()[:3] + (0, 0, 0, 0, 0, -1))
-    sessions, tools, out_tok, seen = 0, 0, 0, set()
+    sessions, tools, out_tok, commits, seen, stamps = 0, 0, 0, 0, set(), []
     for f in (Path.home() / ".claude/projects").glob("*/*.jsonl"):
         try:
             if f.stat().st_mtime < midnight:
@@ -271,18 +300,60 @@ def today_stats():
                     if ts < midnight:
                         continue
                     active = True
+                    stamps.append(ts)
                     msg = rec.get("message") or {}
-                    tools += sum(1 for c in msg.get("content") or [] if isinstance(c, dict) and c.get("type") == "tool_use")
+                    for c in msg.get("content") or []:
+                        if isinstance(c, dict) and c.get("type") == "tool_use":
+                            tools += 1
+                            cmd = (c.get("input") or {}).get("command") if c.get("name") == "Bash" else None
+                            if isinstance(cmd, str) and COMMIT_RE.search(cmd):
+                                commits += 1
                     if msg.get("id") not in seen:
                         seen.add(msg.get("id"))
                         out_tok += (msg.get("usage") or {}).get("output_tokens", 0)
             sessions += active
         except OSError:
             continue
-    tok = f"{out_tok / 1e6:.1f}M" if out_tok >= 1e6 else f"{out_tok // 1000}k"
-    text = f"Today: {sessions} session{'s' * (sessions != 1)} · {tools} tools · {tok} tok" if sessions else ""
-    _stats_cache[:] = [time.time(), text]
-    return text
+    stamps.sort()
+    secs = sum(b - a for a, b in zip(stamps, stamps[1:]) if b - a <= 600)
+    nums = {"sessions": sessions, "tools": tools, "tokens": out_tok, "commits": commits, "secs": int(secs)}
+    _stats_cache[:] = [time.time(), nums]
+    return nums
+
+
+def today_stats():
+    """'3 sessions · 212 tools · 96k tok' for today."""
+    n = today_numbers()
+    if not n["sessions"]:
+        return ""
+    tok = f"{n['tokens'] / 1e6:.1f}M" if n["tokens"] >= 1e6 else f"{n['tokens'] // 1000}k"
+    return f"Today: {n['sessions']} session{'s' * (n['sessions'] != 1)} · {n['tools']} tools · {tok} tok"
+
+
+RECAP_FILE = STATE_DIR / "recap.json"
+RECAP_HOUR, RECAP_SECS = 18, 90
+
+
+def evening_recap(now, nap):
+    """The day's numbers for the recap card, for RECAP_SECS of the first nap after 18:00 (the nap has to have just
+    started: nobody's there to see it after an afternoon away). Shown once a day; None otherwise."""
+    if time.localtime(now).tm_hour < RECAP_HOUR:
+        return None
+    day = time.strftime("%Y-%m-%d", time.localtime(now))
+    rec = _load(RECAP_FILE)
+    if rec.get("day") != day:
+        if nap > 600:
+            return None
+        n = today_numbers()
+        if not n["sessions"]:
+            return None
+        h, m = divmod(n["secs"] // 60, 60)
+        rec = {"day": day, "from": now, "stats": {"sessions": n["sessions"], "tools": n["tools"],
+                                                  "commits": n["commits"], "time": f"{h}h {m:02d}m" if h else f"{m}m"}}
+        _write_json(RECAP_FILE, rec)
+    return rec["stats"] if now - rec.get("from", 0) < RECAP_SECS else None
+
+
 _EGG_LOG = [""]                                # the easter egg last logged
 
 

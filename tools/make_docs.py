@@ -77,6 +77,23 @@ STATES = [  # file, state, headline, detail, prop, extra view fields
      {"sky": sky("clear", temp="hot", sunny=True), "sweaty": True}),
     ("wx-stars", "idle", "Napping since 19:40", "Today: 3 sessions · 212 tools · 96k tok", "",
      {**nap("moon", 4, sky=sky("clear", night=True, sunny=False)), "clock": "21:30"}),
+    # now and then (README "Now and then" section)
+    ("friday", "friday", "Pushed on a Friday?!", "git push origin main", "", {}),
+    ("break", "stretch", "Time for a break", "30 min of work · stretch, sip water", "", {}),
+    ("recap", "recap", "That's a wrap!", "Here's your day", "",
+     {"recap": {"sessions": 4, "tools": 212, "commits": 3, "time": "5h 20m"}}),
+    ("moment-bird", "working", "Editing app.py", "~/projects/desk-buddy", "pencil",
+     {"trail": TRAIL, "moment": "bird", "dog": "red"}),
+    ("dog-think", "thinking", "Thinking…", "", "", {"dog": "blue"}),
+    ("moment-star", "idle", "Napping since 21:10", "Today: 3 sessions · 212 tools · 96k tok", "",
+     {**nap("moon", 4, sky=sky("clear", night=True, sunny=False)), "clock": "21:30", "moment": "star"}),
+    ("season-autumn", "idle", "Napping since 14:20", "Today: 3 sessions · 212 tools · 96k tok", "",
+     {**nap("partly", 11), "date": "Tue 20 Oct", "season": "autumn"}),
+    ("season-spring", "idle", "Napping since 14:20", "Today: 3 sessions · 212 tools · 96k tok", "",
+     {**nap("partly", 17), "date": "Mon 20 Apr", "season": "spring"}),
+    ("season-fireflies", "idle", "Napping since 21:10", "Today: 3 sessions · 212 tools · 96k tok", "",
+     {**nap("moon", 22, sky=sky("clear", night=True, sunny=False)), "clock": "21:40", "date": "Mon 20 Jul",
+      "season": "fireflies"}),
 ]
 
 
@@ -191,6 +208,18 @@ def thunder_clips():
         scaled_gif(v, OUT / f"{name}.gif", keep=(flash - 8, flash + 14))
 
 
+def moment_clips():
+    """The napping moments are a few seconds of a minute-long loop: cut those seconds out."""
+    napping = "Napping since 14:20", "Today: 3 sessions · 212 tools · 96k tok"
+    for name, extra, (t0, t1) in (("moment-ufo", {"moment": "ufo"}, (0.13, 0.42)),
+                                  ("moment-bird-nap", {"moment": "bird", "dog": "pied"}, (0.06, 0.6)),
+                                  ("dog-nap", {"dog": "pied"}, (0.18, 0.34))):
+        v = view("idle", *napping, **nap("partly", 9), **extra)
+        v["dots"] = []
+        n = len(scene_frames(v))
+        scaled_gif(v, OUT / f"{name}.gif", keep=(int(n * t0), int(n * t1)))
+
+
 def made_up_cover():
     """A cover drawn here (no real album art in the repo): a sun setting over the sea."""
     import tempfile
@@ -243,7 +272,8 @@ def outside_demos():
 REEL = (("hero", 0, 2400), ("needs-you", 0, 1600), ("party", 0, 2000), ("wx-thunder-walk", 0, 2600),
         ("wx-snow", 0, 2400), ("wx-rain-nap", 0, 2400), ("limit-5h", 0, 2600), ("egg-metro", 0.2, 2800),
         ("egg-blasphemous", 0.1, 2800), ("egg-kino", 0.1, 2600), ("egg-yakuza", 0.45, 2600),
-        ("egg-yakuza-smoke", 0.1, 2400), ("egg-yakuza-beach", 0.18, 3400))
+        ("egg-yakuza-smoke", 0.1, 2400), ("egg-yakuza-beach", 0.18, 3400), ("moment-bird", 0, 2600),
+        ("moment-ufo", 0.3, 2600))
 
 
 def reel():
@@ -279,6 +309,7 @@ def main():
     props()
     hats()
     thunder_clips()
+    moment_clips()
     outside_demos()
     reel()
     for p in sorted(OUT.iterdir()):

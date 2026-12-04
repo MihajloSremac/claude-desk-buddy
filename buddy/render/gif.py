@@ -8,6 +8,7 @@ from buddy.eggs import EGGS
 from buddy.render.canvas import SCENE_Y
 from buddy.render.frame import drawing
 from buddy.render.header import render_base
+from buddy.render.moments import season_layer
 from buddy.render.scenes import scene_frames
 from buddy.render.sky import weather_layer
 from buddy.weather import busy_sky
@@ -67,7 +68,7 @@ def render_gif(view, correct=True, start_ms=0):
     clap = sky and sky.get("kind") == "storm" and len(plan) >= 40 and view.get("thunder", random.random() < 0.6)
     drawing.flash = len(plan) * 5 // 8 if clap else None
     egg = EGGS.get(view.get("egg") or "") if view["state"] != "idle" else None    # (idle: it has a scene)
-    rgb = []
+    rgb, frame_ms = [], sum(dur for _, _, dur in plan) / len(plan)
     for n, (b, draw_fn, dur) in enumerate(plan):
         drawing.index, drawing.length = n, len(plan)
         fr = b.copy()
@@ -78,6 +79,8 @@ def render_gif(view, correct=True, start_ms=0):
         if egg:
             egg.overlay(ImageDraw.Draw(fr), view, n, len(plan))
         draw_fn(ImageDraw.Draw(fr))
+        if view.get("season"):                        # leaves, blossoms, fireflies
+            season_layer(ImageDraw.Draw(fr), view, n, len(plan), frame_ms)
         if sky:
             weather_layer(fr, view, sky, n, len(plan), front=True)
         fr.paste(b.crop((0, 0, W, SCENE_Y - 2)), (0, 0))          # jumps and hats never spill over the header

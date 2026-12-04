@@ -16,7 +16,7 @@ BASE = {"headline": "Editing app.py", "detail": "~/projects/x", "model": "Opus 5
         "weather": {"icon": "rain", "t": -3, "u": "°"}, "napping": False, "days_left": 3, "ip": "192.168.1.11",
         "limit": "5h", "sky": None}
 STATES = ("working", "thinking", "needs_you", "done", "idle", "party", "passed", "comeback", "bug", "tableflip",
-          "compacting", "fresh", "limited", "rainstart", "snowstart")
+          "compacting", "fresh", "limited", "rainstart", "snowstart", "stretch", "friday", "recap")
 STORM = {"kind": "storm", "level": 2, "wind": 2, "temp": "cold", "night": False, "sunny": False, "wet": 0.5}
 SCENES = {"yakuza": ("karaoke", "ramen", "smoke", "beach", "street")}
 
@@ -39,6 +39,15 @@ class Render(unittest.TestCase):
             for sky in (None, STORM):
                 with self.subTest(state=st, sky=bool(sky)):
                     self.gif_ok({**BASE, "state": st, "sky": sky, "thunder": True}, start_ms=777)
+
+    def test_moments_dogs_and_seasons(self):
+        for st in ("idle", "working", "thinking"):
+            for extra in ({"moment": "bird", "dog": "red"}, {"moment": "ufo", "dog": "pied"},
+                          {"moment": "star", "dog": "blue", "sky": {**STORM, "kind": "clear", "night": True,
+                                                                  "wind": 0}},
+                          {"season": "autumn"}, {"season": "spring"}, {"season": "fireflies"}):
+                with self.subTest(state=st, **{k: str(v)[:20] for k, v in extra.items()}):
+                    self.gif_ok({**BASE, "state": st, "sky": None, "clock": "19:05", **extra})
 
     def test_every_egg_and_scene(self):
         music = {"title": "Song", "artist": "Band", "art": ""}
