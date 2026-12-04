@@ -33,10 +33,10 @@ def head_top(x, y, sit=False, squish=0, hat="", hat_dx=0, s=S):
     top_y, cx = y + squish + (2 if sit else 0) * s, x + 7 * s
     if hat in HATS:
         off, rows, sink = HATS[hat]
-        hp = max(1, s // 2)
-        top_y += sink * hp - len(rows) * hp
+        u = lambda k: round(k * s / 2)                        # (half-cells, as draw_mascot draws hats)
+        top_y += u(sink) - u(len(rows))
         cols = [i for i, ch in enumerate(rows[0]) if ch != "."]
-        cx = x + 2 * s + off * hp + hat_dx + (cols[0] + cols[-1] + 1) * hp // 2
+        cx = x + 2 * s + u(off) + hat_dx + (u(cols[0]) + u(cols[-1] + 1)) // 2
     return cx, top_y
 
 

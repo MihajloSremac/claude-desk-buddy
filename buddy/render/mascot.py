@@ -177,13 +177,13 @@ def draw_mascot(d, x, y, legs=0, eyes="open", look=0, arms="down", sit=False, sq
         pixel_sprite(d, x + 2 * s - 6, oy + top * s - 12, HEADPHONES, PHONE_C)   # chunky cups over the ears
     if hat in HATS:
         off, rows, sink = HATS[hat]
-        hp = max(1, s // 2)
-        hx, hy = x + 2 * s + off * hp + hat_dx, oy + top * s + sink * hp - len(rows) * hp
+        hp = s / 2                                              # half-cells: odd sizes (helpers, s=3) round
+        u = lambda k: round(k * hp)                             # to whole pixels, so the hat still fits the head
+        hx, hy = x + 2 * s + u(off) + hat_dx, oy + top * s + u(sink) - u(len(rows))
         for ry, row in enumerate(rows):
             for rx, ch in enumerate(row):
                 if ch != ".":
-                    d.rectangle([hx + rx * hp, hy + ry * hp, hx + rx * hp + hp - 1, hy + ry * hp + hp - 1],
-                                fill=HAT_COLORS[ch])
+                    d.rectangle([hx + u(rx), hy + u(ry), hx + u(rx + 1) - 1, hy + u(ry + 1) - 1], fill=HAT_COLORS[ch])
 PROP_COLORS = {"p": (235, 120, 150), "y": (250, 200, 0), "t": (225, 185, 135), "k": (20, 20, 19),
                "w": (240, 236, 224), "g": (60, 200, 90), "b": (50, 120, 240), "s": (175, 175, 180)}
 PROPS = {
