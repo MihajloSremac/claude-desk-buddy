@@ -86,24 +86,38 @@ def draw_ranger_vest(d, x, oy, y, top, bh, look, widen, s):
     d.rectangle([x + 7 * s - 3, vy1 - 3, x + 7 * s + 2, vy1], fill=BUCKLE)
 
 
+GUN_LINE, WOOD, STEEL, BARREL, MAG = (16, 16, 14), (164, 100, 50), (104, 106, 112), (150, 152, 158), (64, 64, 68)
+
+
 def draw_rifle(d, x0, y0, x1, y1):
-    """A rifle held across the body, stock at (x0, y0), muzzle at (x1, y1): wood, steel and a curved magazine."""
+    """A rifle held across the body, stock at (x0, y0), muzzle at (x1, y1): wood, steel and a curved magazine,
+    outlined in black so it reads against the vest and the sky."""
     def at(t):
         return x0 + (x1 - x0) * t, y0 + (y1 - y0) * t
-    d.line([at(0), at(0.28)], fill=(125, 78, 42), width=5)                        # wooden stock
-    d.line([at(0.26), at(0.62)], fill=(58, 60, 62), width=6)                      # receiver
-    d.line([at(0.45), at(0.62)], fill=(125, 78, 42), width=4)                     # wooden handguard
-    d.line([at(0.6), at(1.0)], fill=(72, 74, 78), width=3)                        # barrel
     mx, my = at(0.42)
-    d.line([(mx, my), (mx + 3, my + 9), (mx + 7, my + 12)], fill=(40, 40, 42), width=4)   # the curved magazine
+    mag = [(mx, my), (mx + 3, my + 9), (mx + 7, my + 12)]
+    for (t0, t1), w in (((0, 0.28), 7), ((0.26, 0.62), 8), ((0.6, 1.0), 5)):      # the outline first
+        d.line([at(t0), at(t1)], fill=GUN_LINE, width=w)
+    d.line(mag, fill=GUN_LINE, width=6)
+    d.line([at(0), at(0.28)], fill=WOOD, width=5)                                 # wooden stock
+    d.line([at(0.26), at(0.62)], fill=STEEL, width=6)                             # receiver
+    d.line([at(0.45), at(0.62)], fill=WOOD, width=4)                              # wooden handguard
+    d.line([at(0.6), at(1.0)], fill=BARREL, width=3)                              # barrel
+    d.line(mag, fill=MAG, width=4)                                                # the curved magazine
+    hx, hy = at(0.3)
+    d.line([(hx, hy - 2), at(0.42)], fill=(170, 172, 178), width=1)               # a glint along the top
 
 
 def draw_back_rifle(d, x, y, look):
-    """The rifle slung on its back: the barrel and front sight show over the back shoulder."""
-    bx = x + 3 * S if look >= 0 else x + 11 * S - 1
-    d.line([(bx + (6 if look >= 0 else -6), y + 4 * S), (bx - (3 if look >= 0 else -3), y - 10)], fill=(72, 74, 78), width=3)
-    tx = bx - (3 if look >= 0 else -3)
-    d.rectangle([tx - 1, y - 14, tx + 1, y - 10], fill=(58, 60, 62))
+    """The rifle slung on its back, over the rucksack: the barrel and front sight stick up past the helmet."""
+    k = 1 if look >= 0 else -1                                    # the back is the side it faces away from
+    bx = x + 2 * S + 6 if k > 0 else x + 12 * S - 7
+    tx, ty = bx - 16 * k, y - 16
+    line = [(bx, y + 5 * S), (tx, ty)]
+    d.line(line, fill=GUN_LINE, width=5)
+    d.line(line, fill=BARREL, width=3)
+    d.rectangle([tx - 2, ty - 5, tx + 2, ty + 1], fill=GUN_LINE)                  # the front sight
+    d.rectangle([tx - 1, ty - 4, tx + 1, ty], fill=STEEL)
 
 
 RUCK = ((116, 108, 70), (86, 80, 52), (140, 132, 88))          # canvas khaki: body, pocket, flap
