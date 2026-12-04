@@ -166,7 +166,8 @@ dresses for it.
   </tr>
 </table>
 
-**Thunder!** In a storm, a thunderclap now and then gives the little guy a fright:
+**Thunder!** In a storm, a thunderclap now and then gives the little guy a fright. The sky flashes, he's a dark
+shape against it for a moment, and the bolt strikes wherever there's open sky:
 
 <table>
   <tr>
@@ -336,7 +337,7 @@ mascot's own pixel style, never the games' art.
 <table>
   <tr>
     <td align="center" width="50%"><img src="docs/egg-kino.gif" width="240"><br><sub>On stage before a constructivist poster, a red guitar at the mic, the crowd holding up lighters</sub></td>
-    <td align="center" width="50%"><img src="docs/egg-kino-work.gif" width="240"><br><sub>At work: the black jacket and the hair, КИНО in the corner behind everything</sub></td>
+    <td align="center" width="50%"><img src="docs/egg-kino-work.gif" width="240"><br><sub>At work: the black jacket, the hair and a scarf (not on a hot day), КИНО in the corner behind everything</sub></td>
   </tr>
 </table>
 
