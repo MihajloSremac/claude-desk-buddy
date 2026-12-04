@@ -19,6 +19,9 @@ from buddy.render.sky import RAIN_C, SCARE, SNOW_C, SPLASH, draw_breath, draw_um
 from buddy.weather import RAINY, busy_sky
 
 
+FLASH_SHADE = (26, 26, 40)                  # the mascot, dark against the lightning's flash
+
+
 class Stage:
     """What a scene gets: the view, where to stand, and the mascot dressed for today. st.mascot(d, x, y, **kw)
     draws it (kw as draw_mascot's, plus umbrella=) in today's hat, the easter egg's outfit and the weather's
@@ -53,6 +56,8 @@ class Stage:
             if cold and n % 30 in (0, 1):
                 a = (a[0] + (1 if n % 2 else -1),) + tuple(a[1:])  # a shiver
         scare = main and drawing.flash is not None and n - drawing.flash in SCARE
+        if main and drawing.flash is not None and n - drawing.flash in (0, 2):   # lit from behind by the lightning
+            k["color"] = mix(k.get("color", ORANGE), FLASH_SHADE, 0.5)
         if scare:                                          # thunder! jump, wide eyes, then a shiver
             t = n - drawing.flash
             jump = (0, 7, 9, 5, 0, 0, 0, 0)[t]

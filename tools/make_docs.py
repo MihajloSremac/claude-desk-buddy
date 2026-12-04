@@ -8,6 +8,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 from buddy import config  # noqa: E402
 from buddy.render import canvas, header  # noqa: E402
+from buddy.render.frame import drawing  # noqa: E402
 from buddy.render.gif import render_gif  # noqa: E402
 from buddy.render.scenes import scene_frames  # noqa: E402
 from buddy.view import apply_outside  # noqa: E402
@@ -110,6 +111,7 @@ def view(state, headline, detail, prop="", **extra):
 def scaled_gif(v, path, keep=None):
     """Record the real renderer at 2x. keep = (first, last) frame to cut a short clip out of the loop."""
     data, _ = render_gif(v, correct=False)
+    flash = drawing.flash                          # a thunderclap: its frame's colours go in the palette too
     src = Image.open(io.BytesIO(data))
     frames, durs = [], []
     try:
@@ -119,9 +121,15 @@ def scaled_gif(v, path, keep=None):
             src.seek(src.tell() + 1)
     except EOFError:
         pass
+    first = keep[0] if keep else 0
     if keep:
         frames, durs = frames[keep[0]:keep[1]], durs[keep[0]:keep[1]]
-    pal = frames[0].quantize(colors=128, method=Image.Quantize.MEDIANCUT)
+    sheet = frames[0]
+    if flash is not None and 0 <= flash - first < len(frames):
+        sheet = Image.new("RGB", (frames[0].width * 2, frames[0].height))
+        sheet.paste(frames[0], (0, 0))
+        sheet.paste(frames[flash - first], (frames[0].width, 0))
+    pal = sheet.quantize(colors=128, method=Image.Quantize.MEDIANCUT)
     q = [f.quantize(palette=pal, dither=Image.Dither.NONE) for f in frames]
     q[0].save(path, save_all=True, append_images=q[1:], duration=durs, loop=0, optimize=False, disposal=1)
     return frames

@@ -8,6 +8,29 @@ from buddy.render.frame import drawing
 from buddy.render.mascot import HATS
 
 SCARE = (0, 1, 2, 3, 4, 5, 6, 7)      # frames after a flash the mascot spends startled
+FLASH_SKY, BOLT = (52, 52, 68), (250, 245, 200)
+BOLT_H = 47
+
+
+def flashing(n):
+    """Is frame n one of the lightning's two flashes (flash, dark, flash)?"""
+    return drawing.flash is not None and n - drawing.flash in (0, 2)
+
+
+def draw_bolt(fr, L):
+    """The bolt, drawn once the scene is: in the widest stretch of open sky (so the mascot, the clock or an
+    umbrella never hide it), and only over sky, so it still stays behind them."""
+    from PIL import Image, ImageChops, ImageDraw
+    band = fr.crop((0, SCENE_Y, W, SCENE_Y + BOLT_H))
+    sky = ImageChops.difference(band, Image.new("RGB", band.size, FLASH_SKY)).convert("L").point(
+        lambda v: 255 if v == 0 else 0)
+    px = sky.load()
+    cols = [sum(1 for y in range(BOLT_H) if px[x, y]) for x in range(W)]        # open sky in each column
+    pref = 40 + (L * 37) % 150                                       # where it strikes when there's room anywhere
+    bx = max(range(18, W - 12, 2), key=lambda b: (sum(cols[b - 10:b + 7]), -abs(b - pref)))
+    bolt = Image.new("L", band.size, 0)
+    ImageDraw.Draw(bolt).line([bx, 0, bx - 8, 18, bx + 4, 22, bx - 6, BOLT_H - 1], fill=255, width=3)
+    fr.paste(BOLT, (0, SCENE_Y), ImageChops.multiply(bolt, sky))
 RAIN_C, SNOW_C, ICE_C, SLEET_C = (110, 145, 215), (225, 230, 240), (175, 215, 245), (190, 220, 250)
 PUDDLE_C, SPLASH = (55, 80, 130), ((160, 195, 245), (120, 155, 220), (85, 110, 165))
 LEAF_C = ((205, 125, 40), (175, 90, 30), (150, 165, 60))
@@ -51,11 +74,8 @@ def weather_layer(fr, view, sky, n, L, front):
                 d.rectangle([sx, sy, sx + 1, sy + 1], fill=(85, 85, 95) if twinkle else (225, 222, 200))
             d.ellipse([214, 38, 228, 52], fill=CREAM)
             d.ellipse([218, 35, 232, 49], fill=BG)
-        if drawing.flash is not None and n - drawing.flash in (0, 2):        # lightning: flash, dark, flash
-            d.rectangle([0, SCENE_Y, W, GROUND], fill=(52, 52, 68))
-            bx = 40 + (L * 37) % 150
-            d.line([bx, SCENE_Y, bx - 8, SCENE_Y + 18, bx + 4, SCENE_Y + 22, bx - 6, SCENE_Y + 46],
-                   fill=(250, 245, 200), width=3)
+        if flashing(n):                                                   # lightning: flash, dark, flash
+            d.rectangle([0, SCENE_Y, W, GROUND], fill=FLASH_SKY)            # (the bolt: draw_bolt, after the scene)
         if kind in ("rain", "storm", "freezing"):
             lvl = 3 if kind == "storm" else 2 if kind == "freezing" else level
             count, spd = {1: 10, 2: 18, 3: 28}[lvl], {1: 5, 2: 8, 3: 11}[lvl]

@@ -149,7 +149,8 @@ headphones. Preview: `preview idle egg=metro`, `preview idle music="Song|Artist"
 - Weather: `weather()` fetches Open-Meteo every 30 min (all states) and keeps `wet`, `last_rain`,
   `rain_started` in `weather.json`; `sky_for()` turns that into `view["sky"]`; `weather_layer()` draws it behind
   and in front of each frame. Storms: `render_gif` picks a thunderclap for ~60% of GIFs with 40+ frames
-  (`drawing.flash`); `Stage.mascot` plays the scare for `SCARE` frames. Busy skies double GIF size: keep loops short.
+  (`drawing.flash`); `Stage.mascot` plays the scare for `SCARE` frames and darkens the mascot on the two flash
+  frames; `draw_bolt` goes in after the scene, in the widest open sky (never hidden behind the mascot or the clock). Busy skies double GIF size: keep loops short.
 - Animation: `walk_plan()` scripts the working loop (walk, stop to use the prop via `prop_rows(k=…)`, look
   around, turn); `draw_mascot(legs="a"/"p"/"b", squish=, arm_dy=)` does steps, squash/stretch and arm swing;
   `hop_squish()`, `draw_shadow()`, `draw_confetti()` are shared by the jumping scenes. Working GIFs are ~60 KB

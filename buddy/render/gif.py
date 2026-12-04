@@ -10,7 +10,7 @@ from buddy.render.frame import drawing
 from buddy.render.header import render_base
 from buddy.render.moments import season_layer
 from buddy.render.scenes import scene_frames
-from buddy.render.sky import weather_layer
+from buddy.render.sky import draw_bolt, flashing, weather_layer
 from buddy.weather import busy_sky
 
 # The panel lifts mid-tones and runs blue; pre-darken so colours land where intended.
@@ -79,6 +79,8 @@ def render_gif(view, correct=True, start_ms=0):
         if egg:
             egg.overlay(ImageDraw.Draw(fr), view, n, len(plan))
         draw_fn(ImageDraw.Draw(fr))
+        if sky and flashing(n):                       # the lightning bolt, in whatever sky the scene left open
+            draw_bolt(fr, len(plan))
         if view.get("season"):                        # leaves, blossoms, fireflies
             season_layer(ImageDraw.Draw(fr), view, n, len(plan), frame_ms)
         if sky:
@@ -89,17 +91,21 @@ def render_gif(view, correct=True, start_ms=0):
         rgb.append((panel_correct(fr) if correct else fr, dur // 10 * 10))
     total = sum(d for _, d in rgb)
     drawing.loop_ms = total
+    rot = 0
     if start_ms:                                   # pick up where the picture on screen is now
         t, k = start_ms % total, 0
         while k < len(rgb) - 1 and t >= rgb[k][1]:
             t -= rgb[k][1]
             k += 1
-        rgb = rgb[k:] + rgb[:k]
+        rgb, rot = rgb[k:] + rgb[:k], k
     # one shared palette so static areas never change between frames
     m = min(8, len(rgb))
     sheet = Image.new("RGB", (W * m, H))
-    for k in range(m):
-        sheet.paste(rgb[k * len(rgb) // m][0], (W * k, 0))
+    picks = [k * len(rgb) // m for k in range(m)]
+    if drawing.flash is not None:                   # the lightning's colours belong in the palette too
+        picks[-1] = (drawing.flash - rot) % len(rgb)
+    for k, i in enumerate(picks):
+        sheet.paste(rgb[i][0], (W * k, 0))
     pal = sheet.quantize(colors=128, method=Image.Quantize.MEDIANCUT)
     frames = [f.quantize(palette=pal, dither=Image.Dither.NONE) for f, _ in rgb]
     buf = io.BytesIO()
