@@ -8,6 +8,7 @@
 
 ![No flashing, no soldering](https://img.shields.io/badge/stock_firmware-no_flashing,_no_soldering-ff7a3d)
 ![Tested on Windows; macOS and Linux untested](https://img.shields.io/badge/tested_on-Windows-4c8bf5) ![macOS and Linux untested](https://img.shields.io/badge/macOS_·_Linux-untested-lightgrey)
+[![tests](https://github.com/MihajloSremac/claude-desk-buddy/actions/workflows/tests.yml/badge.svg)](https://github.com/MihajloSremac/claude-desk-buddy/actions/workflows/tests.yml)
 ![MIT](https://img.shields.io/badge/license-MIT-3cb371)
 
 [**The gallery**](#the-gallery) · [**Easter eggs**](#easter-eggs) · [**Set it up**](#set-it-up) · [**Make it yours**](#make-it-yours) · [**How it works**](#how-it-works)
@@ -351,7 +352,7 @@ Ultra-V9.0.31), **Claude Code** on Linux, macOS or Windows with **Python 3.8+**,
 computer on the **same network** (Wi-Fi and Ethernet on one router is fine; a guest Wi-Fi is not).
 
 > **Built and tested on Windows.** The code is written for macOS and Linux too (login autostart, `playerctl`
-> for music), but nobody has run it there yet. If something doesn't work on yours, ask Claude Code in this
+> for music), and the test suite runs on all three on every push, but nobody has used it day to day there yet. If something doesn't work on yours, ask Claude Code in this
 > folder to fix it (CLAUDE.md maps out the code for it), or dig in yourself. Pull requests are welcome.
 
 **1. Put the screen on your Wi-Fi** (once per network). Power it on. If it doesn't know a network, it
