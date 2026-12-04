@@ -84,8 +84,8 @@ class Kino(Egg):
 
     def dress(self, k, view):
         k["hat"] = "hair"                                # thick black hair beats any hat
-        if view["state"] != "idle":
-            k["scarf"] = True                            # at work, always in his scarf (on stage: when it's cold)
+        if view["state"] != "idle":                     # at work, in his scarf unless it's a hot day
+            k["scarf"] = (view.get("sky") or {}).get("temp") != "hot"     # (on stage: only when it's cold)
 
     def idle(self, st):
         mascot, base_y, frames = st.mascot, st.base_y, []

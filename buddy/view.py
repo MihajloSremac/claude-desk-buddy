@@ -401,7 +401,9 @@ def apply_outside(view, music, egg, game=""):
         view["headline"], view["detail"] = music["title"], music["artist"] or "Now playing"
     if egg:                                         # its own little world; the time and weather move to the header
         view["corner"] = {"clock": view.get("clock", ""), "weather": view.get("weather")} if view.get("clock") else None
-        view["clock"], view["date"], view["weather"], view["sky"] = "", "", None, None
+        view["clock"], view["date"], view["weather"] = "", "", None
+        if not (egg in EGGS and EGGS[egg].outdoor(view)):
+            view["sky"] = None                      # indoors: the rain stays outside (out in the open, it falls)
         if game:
             view["card"] = False
             view["headline"], view["detail"] = game, EGGS[egg].subtitle(view)

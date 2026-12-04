@@ -10,7 +10,7 @@ from buddy.render.frame import drawing
 from buddy.render.header import render_base
 from buddy.render.moments import season_layer
 from buddy.render.scenes import scene_frames
-from buddy.render.sky import draw_bolt, flashing, weather_layer
+from buddy.render.sky import draw_bolt, flash_scene, flashing, weather_layer
 from buddy.weather import busy_sky
 
 # The panel lifts mid-tones and runs blue; pre-darken so colours land where intended.
@@ -68,18 +68,23 @@ def render_gif(view, correct=True, start_ms=0):
     clap = sky and sky.get("kind") == "storm" and len(plan) >= 40 and view.get("thunder", random.random() < 0.6)
     drawing.flash = len(plan) * 5 // 8 if clap else None
     egg = EGGS.get(view.get("egg") or "") if view["state"] != "idle" else None    # (idle: it has a scene)
+    over = view["state"] == "idle" and view.get("egg") in EGGS      # its scene has its own sky: weather goes on top
     rgb, frame_ms = [], sum(dur for _, _, dur in plan) / len(plan)
     for n, (b, draw_fn, dur) in enumerate(plan):
         drawing.index, drawing.length = n, len(plan)
         fr = b.copy()
         if egg:                                       # an easter egg's backdrop while Claude works
             egg.backdrop(ImageDraw.Draw(fr), view, n)
-        if sky:
+        if sky and not over:
             weather_layer(fr, view, sky, n, len(plan), front=False)
         if egg:
             egg.overlay(ImageDraw.Draw(fr), view, n, len(plan))
         draw_fn(ImageDraw.Draw(fr))
-        if sky and flashing(n):                       # the lightning bolt, in whatever sky the scene left open
+        if sky and over:                              # rain, snow, fog falling on the egg's outdoor scene
+            weather_layer(fr, view, sky, n, len(plan), front=False, over=True)
+            if flashing(n):
+                flash_scene(fr)
+        elif sky and flashing(n):                     # the lightning bolt, in whatever sky the scene left open
             draw_bolt(fr, len(plan))
         if view.get("season"):                        # leaves, blossoms, fireflies
             season_layer(ImageDraw.Draw(fr), view, n, len(plan), frame_ms)

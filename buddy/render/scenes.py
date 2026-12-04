@@ -39,6 +39,8 @@ class Stage:
         k.setdefault("hat", view.get("hat", ""))
         k.setdefault("tired", view.get("tired", 0))
         umb = k.pop("umbrella", None)                    # None: open it if it's raining; 0: no; 1..3: folded..open
+        if umb is None and self.state == "idle" and view.get("egg"):
+            umb = 0                                      # an easter egg's scene keeps its own pose, rain or not
         main = k.get("s", S) == S
         n = drawing.index
         if main:

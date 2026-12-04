@@ -17,6 +17,13 @@ def flashing(n):
     return drawing.flash is not None and n - drawing.flash in (0, 2)
 
 
+def flash_scene(fr):
+    """Lightning over an easter egg's own scene: the whole of it lights up for a moment."""
+    from PIL import Image
+    band = fr.crop((0, SCENE_Y, W, GROUND))
+    fr.paste(Image.blend(band, Image.new("RGB", band.size, (205, 210, 235)), 0.35), (0, SCENE_Y))
+
+
 def draw_bolt(fr, L):
     """The bolt, drawn once the scene is: in the widest stretch of open sky (so the mascot, the clock or an
     umbrella never hide it), and only over sky, so it still stays behind them."""
@@ -58,8 +65,9 @@ def puddle_spans(sky):
     return [(cx - int(w * wet) // 2, cx + int(w * wet) // 2) for cx, w in ((40, 34), (168, 42))]
 
 
-def weather_layer(fr, view, sky, n, L, front):
-    """Draw the weather into the scene band of frame `fr`: behind the mascot (front=False) or in front."""
+def weather_layer(fr, view, sky, n, L, front, over=False):
+    """Draw the weather into the scene band of frame `fr`: behind the mascot (front=False) or in front.
+    over: on top of an easter egg's scene, which has its own sky (no stars or moon; the flash is flash_scene)."""
     import random
     from PIL import Image, ImageDraw
     lay = Image.new("RGBA", (W, H), (0, 0, 0, 0))
@@ -67,20 +75,20 @@ def weather_layer(fr, view, sky, n, L, front):
     kind, level, band = sky["kind"], sky.get("level", 1), GROUND - SCENE_Y
     rnd = random.Random(11)
     if not front:
-        if sky.get("night") and kind == "clear":                   # a starry evening and a little moon
+        if sky.get("night") and kind == "clear" and not over:      # a starry evening and a little moon
             for j in range(26):
                 sx, sy = rnd.randrange(4, W - 4), rnd.randrange(SCENE_Y + 4, SCENE_Y + 46)
                 twinkle = (n // 4 + j) % 6 == 0
                 d.rectangle([sx, sy, sx + 1, sy + 1], fill=(85, 85, 95) if twinkle else (225, 222, 200))
             d.ellipse([214, 38, 228, 52], fill=CREAM)
             d.ellipse([218, 35, 232, 49], fill=BG)
-        if flashing(n):                                                   # lightning: flash, dark, flash
+        if flashing(n) and not over:                                      # lightning: flash, dark, flash
             d.rectangle([0, SCENE_Y, W, GROUND], fill=FLASH_SKY)            # (the bolt: draw_bolt, after the scene)
         if kind in ("rain", "storm", "freezing"):
             lvl = 3 if kind == "storm" else 2 if kind == "freezing" else level
             count, spd = {1: 10, 2: 18, 3: 28}[lvl], {1: 5, 2: 8, 3: 11}[lvl]
             slant, length, width = (1, 3, 6)[sky.get("wind", 0)], 4 if lvl == 1 else 7, 1 if lvl == 1 else 2
-            if view.get("state") == "working":                     # lighter while busy: smaller, faster uploads
+            if view.get("state") == "working" or over:            # lighter while busy (or over a busy scene): smaller uploads
                 count, width = count * 3 // 5, 1
             for j in range(count):
                 x0, y0 = rnd.randrange(W + 20), rnd.randrange(band)

@@ -1,4 +1,5 @@
-"""Metro easter egg art: the Spartan helmet, the Ranger vest, the rifle, the rucksack, the surface, МЕТРО."""
+"""Metro easter egg art: the Spartan helmet, the Ranger vest, the rifle, the rucksack, the hand-crank charger,
+the surface, МЕТРО."""
 
 import math
 import re
@@ -142,6 +143,39 @@ def draw_rucksack(d, x, y, look, sit=False):
         d.rectangle([tx, top - 9, tx + 1, top - 2], fill=BEDROLL_TIE)
 
 
+CHARGER, CHARGER_LIT, GAUGE = (78, 82, 70), (112, 118, 100), (20, 24, 22)
+CRANK = ((0, -6), (5, -3), (5, 3), (0, 6), (-5, 3), (-5, -3))   # the handle's knob round the pivot, a turn in six
+
+
+def charger_level(i):
+    """How charged the hand-crank charger is at frame i of 64: cranked up over frames 52..13, then running down."""
+    t = (i - 52) % 64
+    return min(1.0, t / 14) if t < 26 else max(0.0, 1 - (t - 26) / 30)
+
+
+def draw_charger(d, x, y, turn, charge, side=1):
+    """A hand-crank charger held in front (x, y: its top-left): a box with a gauge, a bulb glowing as it charges,
+    and the crank on its outer side (side 1: the right), its knob at step `turn` (None: resting)."""
+    d.rectangle([x - 1, y - 1, x + 14, y + 11], fill=GUN_LINE)                    # the box, outlined
+    d.rectangle([x, y, x + 13, y + 10], fill=CHARGER)
+    d.rectangle([x, y, x + 13, y + 1], fill=CHARGER_LIT)
+    d.rectangle([x + 2, y + 4, x + 9, y + 7], fill=GAUGE)                         # the gauge filling up
+    if charge > 0.05:
+        d.rectangle([x + 3, y + 5, x + 3 + int(5 * charge), y + 6], fill=mix((60, 90, 40), (120, 220, 90), charge))
+    bx, by = (x + 10 if side > 0 else x + 1), y - 5                             # the bulb on top
+    lit = mix((70, 64, 40), (255, 226, 120), charge)
+    if charge > 0.6:                                                             # glowing
+        d.rectangle([bx - 2, by - 2, bx + 4, by + 4], fill=mix(lit, (40, 44, 40), 0.55))
+    d.rectangle([bx - 1, by - 1, bx + 3, by + 3], fill=GUN_LINE)
+    d.rectangle([bx, by, bx + 2, by + 2], fill=lit)
+    px, py = (x + 15 if side > 0 else x - 2), y + 5                             # the crank
+    kx, ky = CRANK[turn % 6] if turn is not None else CRANK[3]
+    kx *= side
+    d.line([(px, py), (px + kx, py + ky)], fill=GUN_LINE, width=3)
+    d.line([(px, py), (px + kx, py + ky)], fill=BARREL, width=1)
+    d.rectangle([px + kx - 1, py + ky - 1, px + kx + 2, py + ky + 2], fill=GUN_WOOD)
+
+
 def draw_ruins(d, col, tower=True, sign=True, base=None):
     """A ruined skyline: broken blocks, a tall spire snapped near the top, a red metro M on a pole."""
     base = GROUND - 1 if base is None else base
@@ -222,6 +256,9 @@ class Metro(Egg):
     titles = re.compile('^\\W*metro\\W*(2033|2034|2035|2039|last\\s*light|exodus|redux|awakening)', re.I)
     game_names = {'metro2033': 'Metro 2033', 'metroll': 'Metro: Last Light', 'metroexodus': 'Metro Exodus', 'metro2039': 'Metro 2039', 'metroawakening': 'Metro Awakening'}
 
+    def outdoor(self, view):
+        return True                                      # up on the surface, in whatever the sky does
+
     def dress(self, k, view):
         k["hat"] = ""                                    # the helmet is the hat
 
@@ -241,7 +278,13 @@ class Metro(Egg):
                 fog = (min(0.75, i / 20) if i < 16 else max(0.0, 0.75 * (1 - (i - 16) / 9)) if i < 26
                        else 0.12 * (1 + math.sin(i / 3)))                               # misting up, wiped clear
                 look = -1 if 36 <= i <= 50 else 1                                       # turns to watch the crows
-                mascot(d, x, base_y + (1 if (i // 8) % 2 else 0), look=look, fog=fog)
+                cranking = i < 14 or i >= 52                                            # winding the charger up
+                arm = 0.3 if cranking and i % 6 >= 3 else 0
+                bob = 1 if (i // 8) % 2 else 0
+                mascot(d, x, base_y + bob, look=look, fog=fog, arm_dy=(arm, 0) if look < 0 else (0, arm))
+                cx = x + 12 * S + 4 if look > 0 else x + 2 * S - 18                     # in the front hand
+                draw_charger(d, cx, base_y + 3 * S + bob + int(arm * S), i if cranking else None, charger_level(i),
+                             side=look)
                 if 16 <= i <= 25:                                                       # wiping the visor with a glove
                     gx = x + int((3 + (i - 16) * 0.9) * S)
                     d.rectangle([gx, base_y + S, gx + S + 2, base_y + 3 * S], fill=RANGER)

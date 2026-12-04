@@ -23,6 +23,10 @@ class Egg:
         """Which of its scenes to show (view["eggscene"]), for eggs with several; None: just the one."""
         return None
 
+    def outdoor(self, view):
+        """Is its idle scene out in the open? Then the weather (rain, snow, fog...) falls on it too."""
+        return False
+
     def dress(self, k, view):
         """Adjust the mascot's keyword arguments before it's drawn (its hat, outfit, scarf...). The outfit
         defaults to the egg's key."""

@@ -89,8 +89,9 @@ Copy `buddy/eggs/metro.py` (a game) or `kino.py` (music only), then:
 4. List it in `ALL` in `buddy/eggs/__init__.py` (order = priority), add detection cases to
    `tests/test_detection.py`, a demo in `tools/make_docs.py`, and a section in the README's Easter eggs.
 Nothing outside `buddy/eggs/` names a game (a test checks). Homages in the mascot's style, never copied game art.
-Napping in an egg scene, the clock and weather go to the header (`view["corner"]`); an outfit replaces the
-headphones. Preview: `preview idle egg=metro`, `preview idle music="Song|Artist"`, `preview idle egg=yakuza eggscene=beach`.
+Napping in an egg scene, the clock and weather go to the header (`view["corner"]`); an egg whose `outdoor(view)`
+says so keeps `view["sky"]`, and `render_gif` draws the weather over its scene (`over=True`: no stars, the flash
+lights the scene up, no umbrella). An outfit replaces the headphones. Preview: `preview idle egg=metro`, `preview idle music="Song|Artist"`, `preview idle egg=yakuza eggscene=beach`.
 
 ### Checking your work
 

@@ -64,3 +64,25 @@ class Render(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class EggWeather(unittest.TestCase):
+    """Out in the open (the Metro surface, Kamurocho's street, the beach) the weather falls on an easter egg's
+    scene; indoors (karaoke, the disco, the cathedral, Kino's stage) it stays in the header."""
+
+    def idle(self, egg, scene=None):
+        v = {**BASE, "state": "idle", "sky": dict(STORM), "eggscene": scene}
+        return apply_outside(v, None, egg, "")
+
+    def test_outdoor_keeps_the_sky(self):
+        for egg, scene in (("metro", None), ("yakuza", "beach"), ("yakuza", "smoke"), ("yakuza", "ramen")):
+            self.assertTrue(self.idle(egg, scene)["sky"], (egg, scene))
+
+    def test_indoor_drops_it(self):
+        for egg, scene in (("yakuza", "karaoke"), ("yakuza", "disco"), ("blasphemous", None), ("kino", None)):
+            self.assertIsNone(self.idle(egg, scene)["sky"], (egg, scene))
+
+    def test_it_falls_on_the_scene(self):
+        wet, dry = self.idle("metro"), self.idle("metro")
+        dry["sky"] = None
+        self.assertNotEqual(render_gif(wet, correct=False)[0], render_gif(dry, correct=False)[0])

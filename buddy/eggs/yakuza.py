@@ -536,6 +536,9 @@ class LikeADragon(Egg):
     def scene(self, view, now):
         return yakuza_scene(view, now)
 
+    def outdoor(self, view):                             # the street, the yatai and the beach (not the karaoke or disco)
+        return (view.get("eggscene") or "ramen") in ("ramen", "smoke", "street", "beach")
+
     def dress(self, k, view):
         k["hat"] = "kiryu_r" if k.get("look", 0) >= 0 else "kiryu_l"   # slicked back, away from its face
         if view.get("eggscene") == "beach":
