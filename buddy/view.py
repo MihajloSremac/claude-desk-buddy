@@ -240,9 +240,9 @@ def build_view(now=None, extra_reaction=None):
             "date": time.strftime("%a %d %b", time.localtime(now)) if napping_now else ""}
     if summary:
         view["recap"] = summary
-    pace = [pace_at_reset(p5, five, 5 * 3600, now), pace_at_reset(p7, week, 7 * 86400, now)]
-    if any(pace):
-        view["pace"] = pace                                     # where each limit is heading by its reset
+    weekly_pace = pace_at_reset(p7, week, 7 * 86400, now)
+    if weekly_pace:
+        view["pace"] = [None, weekly_pace]                      # where the weekly limit is heading by its reset
     if (ctx or 0) >= HEAVY_CTX and state in ("working", "thinking"):
         view["heavy"] = True                                    # the context is nearly full: a big backpack
     # now and then: a bird, a UFO, a shooting star; one of your dogs; the season (buddy/moments.py)

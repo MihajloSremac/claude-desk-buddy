@@ -101,7 +101,7 @@ Things worth knowing before they become a problem.
     <td align="center" width="25%"><img src="docs/ci-watch.gif" width="180"><br><sub>After a push, it follows the CI...</sub></td>
     <td align="center" width="25%"><img src="docs/ci-passed.gif" width="180"><br><sub>...and cheers when it passes</sub></td>
     <td align="center" width="25%"><img src="docs/ci-failed.gif" width="180"><br><sub>or shows you which check failed</sub></td>
-    <td align="center" width="25%"><img src="docs/backpack.gif" width="180"><br><sub>Context nearly full, and the weekly limit on pace to run out</sub></td>
+    <td align="center" width="25%"><img src="docs/backpack.gif" width="180"><br><sub>Context nearly full, and the week on pace to run out</sub></td>
   </tr>
 </table>
 
@@ -110,9 +110,9 @@ Things worth knowing before they become a problem.
   it cheers, or shows which check failed for a minute. Repositories without CI are left alone. For private
   repositories it needs the [GitHub CLI](https://cli.github.com) signed in once (`gh auth login`); public ones
   work without it. Only the commit's check results are read. Turn it off with `"ci": false`.
-- **Limit pace:** a tick on each limit bar shows where you'll be when it resets if you keep going at the pace
+- **Weekly pace:** a tick on the 7-day bar shows where you'll be when it resets if you keep going at the pace
   so far: white while there's room, red at the end of the bar when you're on track to run out. It appears once
-  a bit of the window has passed (the first moments say little).
+  a day or so of the week has passed (the first hours say little).
 - **A full context:** past 85% of the context window the mascot carries a big backpack while it works, a hint
   that the conversation will soon be compacted, so it's a good moment to wrap up or start fresh.
 

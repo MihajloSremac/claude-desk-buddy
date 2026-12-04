@@ -139,7 +139,7 @@ headphones. Preview: `preview idle egg=metro`, `preview idle music="Song|Artist"
 - CI: a push (Claude's, seen by the hook) is followed for up to 45 min; the result is a reaction (`ci_passed`,
   `ci_failed`). `gh api` is used when installed (private repos), else HTTPS with GH_TOKEN/GITHUB_TOKEN, else
   anonymous (public only, polled once a minute: 60 requests/hour). Any error ends the watch quietly (logged).
-- Heads-up: `view["pace"]` (where each limit lands by its reset, `pace_at_reset`) draws a tick on the bars;
+- Heads-up: `view["pace"]` ([None, where the weekly limit lands by its reset], `pace_at_reset`) draws a tick on the bar;
   `view["heavy"]` (context ≥ 85% while busy) puts a backpack on the mascot. Both are only set when they apply,
   so older views render unchanged.
 - Hats: `occasion()` picks santa / newyear / pumpkin / birthday; the birthday is `"birthday": "MM-DD"` in

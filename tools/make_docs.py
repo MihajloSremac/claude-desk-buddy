@@ -81,7 +81,7 @@ STATES = [  # file, state, headline, detail, prop, extra view fields
     ("ci-passed", "ci_passed", "CI passed!", "4 checks · you/desk-buddy", "", {}),
     ("ci-failed", "ci_failed", "CI failed", "test (ubuntu) · you/desk-buddy", "", {}),
     ("backpack", "working", "Editing app.py", "~/projects/desk-buddy", "pencil",
-     {"trail": TRAIL, "ctx": 91, "heavy": True, "pace": [86, 118]}),
+     {"trail": TRAIL, "ctx": 91, "heavy": True, "pace": [None, 118]}),
     # now and then (README "Now and then" section)
     ("friday", "friday", "Pushed on a Friday?!", "git push origin main", "", {}),
     ("break", "stretch", "Time for a break", "30 min of work · stretch, sip water", "", {}),
