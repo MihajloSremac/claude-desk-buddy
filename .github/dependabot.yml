@@ -1,0 +1,11 @@
+# Keeps the CI workflow's actions (checkout, setup-python) up to date: one pull request a month at most.
+# (Python has nothing pinned to update: the installer installs the current Pillow.)
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      actions:
+        patterns: ["*"]
