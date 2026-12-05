@@ -76,7 +76,8 @@ def weather_layer(fr, view, sky, n, L, front, over=False):
     rnd = random.Random(11)
     if not front:
         if sky.get("glow") and not over:                              # dawn / dusk on the horizon
-            draw_glow(d, sky, 120 if view.get("clock") else 0)
+            nap = bool(view.get("clock"))
+            draw_glow(d, sky, 120 if nap else 0, SUN_NAP if nap else (184, 14, 0))
         if sky.get("snowman") and not over:                           # built out of the snow on the ground
             nap = bool(view.get("clock"))
             if not (nap and view.get("tree")):                        # (the Christmas tree has that spot)
@@ -206,7 +207,7 @@ DAWN = ((70, 66, 122), (170, 96, 150), (240, 140, 130), (252, 196, 110))
 SUN_LOW = (255, 170, 60)
 
 
-def draw_glow(d, sky, x0=0):
+def draw_glow(d, sky, x0=0, sun_at=(188, 14, 0)):
     """Dawn or dusk: stepped pixel bands of colour above the horizon (stronger nearer it), the sun low on the
     right while it's up. sky["glow"] = [kind, strength 0..1, ten-minute steps from sunrise/sunset]. x0: where it
     starts (napping, the clock is on the left), fading in over the first 40 px."""
@@ -225,12 +226,31 @@ def draw_glow(d, sky, x0=0):
         for x in range(x0, x0 + 40 if x0 else 0, 4):        # (fading in from the clock, in 4 px steps)
             d.rectangle([x, y0, x + 3, y1], fill=c + (int(255 * a * (x - x0 + 4) / 44),))
         d.rectangle([x0 + 40 if x0 else 0, y0, W, y1], fill=c + (int(255 * a),))
-    if not clouded:                                       # the sun itself, sinking / rising beside the horizon
+    if not clouded:                                       # the sun itself, low over the horizon
         lift = -step if kind == "dusk" else step          # (up before sunset / after sunrise, below otherwise)
-        cy = GROUND - 2 - lift * 5
-        if cy < GROUND + 6:
-            d.ellipse([196, cy - 9, 214, cy + 9], fill=SUN_LOW + (int(255 * min(1.0, g + 0.2)),))
-            d.rectangle([190, GROUND, 220, GROUND + 12], fill=(0, 0, 0, 0))    # (behind the horizon)
+        draw_sun(d, sun_at[0], GROUND - 1 - lift * 4 + sun_at[2], sun_at[1], g)
+
+
+SUN_TOP, SUN_BOTTOM = (255, 222, 110), (244, 104, 52)
+SUN_NAP = (233, 14, 0)        # napping: at the right edge, clear of the mascot (centre x, radius, sunk below the horizon)
+
+
+def draw_sun(d, cx, cy, r, g=1.0, p=2):
+    """A pixel sun (cells of p px) centred at cx, cy, radius r: yellow at the top to orange-red below, with the
+    retro gaps across its lower half, and cut off by the horizon."""
+    cells = r // p
+    for row in range(-cells, cells):
+        y = cy + row * p
+        if y >= GROUND - 1:
+            break
+        f = (row + cells) / (2 * cells)
+        if row >= -1 and (row + 1) % 3 == 2:               # the gaps: across the lower half, every third row
+            continue
+        half = int(((cells * cells - (row + 0.5) ** 2) ** 0.5)) if cells * cells > (row + 0.5) ** 2 else 0
+        if half <= 0:
+            continue
+        c = mix(SUN_TOP, SUN_BOTTOM, f) + (int(255 * min(1.0, g + 0.25)),)
+        d.rectangle([cx - half * p, y, cx + half * p - 1, min(GROUND - 2, y + p - 1)], fill=c)
 
 
 SNOWMAN = ["....kkk....",           # a top hat, coal eyes, a carrot, a red scarf, stick arms, coal buttons
