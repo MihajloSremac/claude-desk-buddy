@@ -120,3 +120,22 @@ class Steady(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class Christmas(unittest.TestCase):
+    def at(self, y, m, d):
+        import time as _t
+        return _t.mktime((y, m, d, 12, 0, 0, 0, 0, -1))
+
+    def test_orthodox(self):
+        from buddy.moments import christmas
+        for (m, d), want in (((12, 25), ""), ((12, 31), ""), ((1, 1), "tree"), ((1, 6), "presents"),
+                             ((1, 7), "presents"), ((1, 14), "tree"), ((1, 15), "")):
+            self.assertEqual(christmas(self.at(2027, m, d), "orthodox"), want, (m, d))
+
+    def test_western_spans_the_new_year(self):
+        from buddy.moments import christmas
+        for (m, d), want in (((12, 17), ""), ((12, 18), "tree"), ((12, 24), "presents"), ((12, 31), "tree"),
+                             ((1, 1), "tree"), ((1, 2), "")):
+            self.assertEqual(christmas(self.at(2026 if m == 12 else 2027, m, d), "western"), want, (m, d))
+        self.assertEqual(christmas(self.at(2026, 12, 24), False), "")              # turned off

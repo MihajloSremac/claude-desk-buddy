@@ -189,6 +189,12 @@ shape against it for a moment, and the bolt strikes wherever there's open sky:
 A Santa hat from 1 to 26 December, a party hat on 31 December and 1 January, a pumpkin from 24 to 31 October,
 and a birthday hat on yours (see [Make it yours](#make-it-yours)).
 
+<p align="center"><img src="docs/christmas.gif" width="240" alt="The mascot napping beside a little Christmas tree with blinking lights and presents under it, in the snow"></p>
+
+Around Christmas a little tree stands beside the nap, its lights blinking in time with its breathing, with
+presents under it on Christmas Eve and Christmas Day. Western or Orthodox dates, your pick (`christmas` in
+[Make it yours](#make-it-yours)).
+
 ### Now and then
 
 Little things that happen on their own, so there's always a reason to glance over. About once an hour, for
@@ -434,7 +440,8 @@ the keys that are already there and add any of these:
   "music": true,
   "games": true,
   "breaks": true,
-  "recap": true
+  "recap": true,
+  "christmas": "orthodox"
 }
 ```
 
@@ -451,6 +458,11 @@ the keys that are already there and add any of these:
 - **`music`** / **`games`**: set to `false` to turn off the now-playing card or the game scenes.
 - **`breaks`** / **`recap`** / **`ci`** / **`uncommitted`**: set to `false` to turn off the break every 30
   minutes, the evening recap, following CI after a push, or the pile of unpushed work.
+- **`christmas`**: when the Christmas tree stands beside the nap. `"western"` (the default): 18 December to
+  1 January, presents under it on the 24th and 25th. `"orthodox"`: 1 to 14 January, from the New Year's tree to
+  the Orthodox New Year, presents on Badnje veče and Božić (6 and 7 January). `false`: no tree.
+- **`pulse`** / **`off_with_pc`**: set to `false` to stop the screen flashing when Claude has waited on you
+  for 2 minutes, or going dark when the computer shuts down or sleeps.
 
 <details>
 <summary><b>More about the weather</b></summary>

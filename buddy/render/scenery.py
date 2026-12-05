@@ -151,3 +151,49 @@ def draw_paper_pile(d, x, size, n=0):
         d.polygon([(x + 24, GROUND - 1), (x + 40, GROUND - 3), (x + 41, GROUND - 1)], fill=PAPER)
     lift = (0, 1, 3, 4, 3, 1)[(n // 2) % 6] if n % 40 < 12 else 0
     d.polygon([(x + 1, y - 1), (x + 22, y - 1 - lift), (x + 22, y + 1 - lift), (x + 1, y + 1)], fill=PAPER)
+
+
+TREE = ["....s....",                     # a little fir with a star, lights (L) and a trunk; cells of 2 px
+        "...sss...",
+        "....g....",
+        "...gLg...",
+        "..ggggg..",
+        "...gdg...",
+        "..gLgdg..",
+        ".ggggLgg.",
+        "..gdggg..",
+        ".gggLggd.",
+        "gLgdgggLg",
+        ".ggggdg..",
+        "gggLggggg",
+        "gdgggLgdg",
+        "ggLgggggL",
+        "....t....",
+        "....t...."]
+TREE_C = {"s": (255, 214, 60), "g": (40, 150, 70), "d": (24, 104, 52), "t": (120, 74, 40)}
+LIGHTS = ((255, 70, 70), (255, 214, 60), (90, 170, 255), (250, 250, 240))
+PRESENTS = (((214, 52, 60), (255, 214, 60)), ((70, 120, 230), (250, 250, 240)), ((120, 60, 170), (255, 170, 60)))
+
+
+def draw_tree(d, x, ground, blink=0, presents=False, p=2):
+    """A Christmas tree (18 px wide, 34 tall) standing on the ground at x; its lights take turns (blink: the
+    phase), and presents=True puts three wrapped boxes under it."""
+    y = ground - len(TREE) * p
+    k = 0
+    for ry, row in enumerate(TREE):
+        for rx, ch in enumerate(row):
+            if ch == ".":
+                continue
+            if ch == "L":
+                c, k = LIGHTS[(k + blink) % len(LIGHTS)], k + 1
+            else:
+                c = TREE_C[ch]
+            d.rectangle([x + rx * p, y + ry * p, x + rx * p + p - 1, y + ry * p + p - 1], fill=c)
+    if presents:
+        for j, (bx, w, h) in enumerate(((-6, 9, 7), (11, 8, 6), (3, 7, 9))):
+            box, ribbon = PRESENTS[j]
+            px0 = x + bx
+            d.rectangle([px0, ground - h, px0 + w - 1, ground - 1], fill=box)
+            d.rectangle([px0 + w // 2 - 1, ground - h, px0 + w // 2, ground - 1], fill=ribbon)     # the ribbon
+            d.rectangle([px0, ground - h + h // 2 - 1, px0 + w - 1, ground - h + h // 2], fill=ribbon)
+            d.rectangle([px0 + w // 2 - 2, ground - h - 2, px0 + w // 2 + 1, ground - h - 1], fill=ribbon)  # bow

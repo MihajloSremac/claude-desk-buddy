@@ -148,6 +148,8 @@ lights the scene up, no umbrella); `own_sky(sky)` can swap the weather for its o
   `view["heavy"]` (context ≥ 85% while busy) puts a backpack on the mascot. Both are only set when they apply,
   so older views render unchanged. `view["pile"]` (1-3, `uncommitted.py`: git asked every 2 min, after 2 h of
   unpushed work) draws `draw_paper_pile` in working / thinking / done / napping.
+- Christmas: `christmas()` (moments.py) → `view["tree"]` (`tree` / `presents`) while napping, `draw_tree` beside it;
+  dates per `"christmas"`: `western` (default), `orthodox`, `false`.
 - Hats: `occasion()` picks santa / newyear / pumpkin / birthday; the birthday is `"birthday": "MM-DD"` in
   `~/.claude/claude-screen.json` (personal, never in the repo). Same file: `"weather": "<town>"` (Open-Meteo).
 - Weather: `weather()` fetches Open-Meteo every 30 min (all states) and keeps `wet`, `last_rain`,

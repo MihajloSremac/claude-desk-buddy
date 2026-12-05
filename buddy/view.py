@@ -14,7 +14,7 @@ from buddy.config import CONFIG, LAST_SEEN, STATE_DIR, STATUS, _load, _write_jso
 from buddy.eggs import EGGS, egg_for_music
 from buddy.eggs.base import Egg
 from buddy.hooks import REACTION_SECS, REST_SECS, SESSIONS, STREAK, WEATHER_REACTION_SECS
-from buddy.moments import break_due, dog_visit, rare_moment, season
+from buddy.moments import break_due, christmas, dog_visit, rare_moment, season
 from buddy.outside import outside
 from buddy.uncommitted import PILE_SECS, age_text, pile_size, pile_text, uncommitted
 from buddy.weather import RAINY, WEATHER_FILE, sky_for, weather
@@ -280,6 +280,10 @@ def build_view(now=None, extra_reaction=None):
             view["dog"] = dog_visit(now, cfg.get("dogs"))
         if calm and state == "idle":                              # (while it naps: busy loops must stay small)
             view["season"] = season(now, sky)
+        if state == "idle" and not lim_napping:                 # (music or not)
+            tree = christmas(now, cfg.get("christmas", "western"))
+            if tree:
+                view["tree"] = tree                               # a Christmas tree beside the nap
     last_activity = max([r.get("ts", 0) for r in sessions] + [0])
     meta = {"quiet_for": now - last_activity, "open_sessions": len(sessions), "last_activity": last_activity,
             "napping_for": nap,

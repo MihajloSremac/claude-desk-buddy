@@ -60,6 +60,26 @@ def break_due(streak, now):
     return 0
 
 
+CHRISTMAS = {                       # tree up (from, to: (month, day)), presents under it (days)
+    "western": (((12, 18), (1, 1)), ((12, 24), (12, 25))),
+    "orthodox": (((1, 1), (1, 14)), ((1, 6), (1, 7))),     # New Year's tree to the Orthodox New Year; Badnje veče, Božić
+}
+
+
+def christmas(now, style="western"):
+    """'tree', 'presents' (the tree with presents under it) or '' for today. style: "western", "orthodox" or
+    False ("christmas" in claude-screen.json)."""
+    if style not in CHRISTMAS:
+        return ""
+    lt = time.localtime(now)
+    md = (lt.tm_mon, lt.tm_mday)
+    (start, end), (p0, p1) = CHRISTMAS[style]
+    up = start <= md <= end if start <= end else (md >= start or md <= end)    # (it can span the new year)
+    if not up:
+        return ""
+    return "presents" if p0 <= md <= p1 else "tree"
+
+
 def season(now, sky=None):
     """'autumn' (Oct-Nov), 'spring' (Apr-May), 'fireflies' (summer evenings) or ''."""
     lt = time.localtime(now)
