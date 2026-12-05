@@ -85,12 +85,7 @@ def _processes():
     """{pid: program name (lowercase, no .exe)} of everything running."""
     procs = {}
     if os.name == "nt":
-        out = subprocess.run(["tasklist", "/fo", "csv", "/nh"], capture_output=True, text=True, errors="replace",
-                             timeout=10, creationflags=0x08000000).stdout          # CREATE_NO_WINDOW
-        for line in out.splitlines():
-            parts = line.split('","')
-            if len(parts) > 1 and parts[1].isdigit():
-                procs[int(parts[1])] = parts[0].strip('"')
+        procs = _processes_windows()
     else:
         out = subprocess.run(["ps", "-A", "-o", "pid=,comm="], capture_output=True, text=True, timeout=10).stdout
         for line in out.splitlines():
@@ -98,6 +93,34 @@ def _processes():
             if pid.isdigit():
                 procs[int(pid)] = os.path.basename(name.strip())
     return {pid: (n.lower()[:-4] if n.lower().endswith(".exe") else n.lower()) for pid, n in procs.items() if n}
+
+
+class _ENTRY(__import__("ctypes").Structure):
+    from ctypes import c_char, c_long, c_size_t, c_ulong
+    _fields_ = [("dwSize", c_ulong), ("cntUsage", c_ulong), ("th32ProcessID", c_ulong),
+                ("th32DefaultHeapID", c_size_t), ("th32ModuleID", c_ulong), ("cntThreads", c_ulong),
+                ("th32ParentProcessID", c_ulong), ("pcPriClassBase", c_long), ("dwFlags", c_ulong),
+                ("szExeFile", __import__("ctypes").c_wchar * 260)]
+
+
+def _processes_windows():
+    """{pid: program name} straight from Windows (a process snapshot): no `tasklist` started every 10 s."""
+    import ctypes
+    k32 = ctypes.WinDLL("kernel32")
+    k32.CreateToolhelp32Snapshot.restype = ctypes.c_void_p
+    snap = k32.CreateToolhelp32Snapshot(0x2, 0)                                      # TH32CS_SNAPPROCESS
+    if not snap or snap == ctypes.c_void_p(-1).value:
+        return {}
+    procs, e = {}, _ENTRY()
+    e.dwSize = ctypes.sizeof(_ENTRY)
+    try:
+        ok = k32.Process32FirstW(ctypes.c_void_p(snap), ctypes.byref(e))
+        while ok:
+            procs[e.th32ProcessID] = e.szExeFile
+            ok = k32.Process32NextW(ctypes.c_void_p(snap), ctypes.byref(e))
+    finally:
+        k32.CloseHandle(ctypes.c_void_p(snap))
+    return procs
 
 
 def _game_windows(procs):
