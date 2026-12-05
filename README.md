@@ -523,8 +523,8 @@ Claude Code ── hooks ─────────▶ ~/.cache/claude-screen/s
 - **Hooks used:** `SessionStart`, `UserPromptSubmit`, `PreToolUse`, `PostToolUse`, `PostToolUseFailure`,
   `PreCompact`, `Notification`, `Stop` and `SessionEnd`. After updating the project, run `install.py`
   again so new ones get registered.
-- **The updater** redraws only when something changes and uploads the GIF, usually 10 to 40 KB. The
-  screen loops the animation on its own, so it stays smooth without any network traffic. The napping
+- **The updater** redraws only when something changes and uploads the GIF: 40 to 80 KB at work, up to
+  about 250 KB in rain or snow. The screen loops the animation on its own, so it stays smooth without any network traffic. The napping
   screen is a one-minute animation of about 135 KB, re-sent once a minute to keep the clock right, and
   not while the screen is dark at night.
 - **Smooth hand-overs:** the screen starts every new picture from its first frame, so when only the text
@@ -538,9 +538,38 @@ Claude Code ── hooks ─────────▶ ~/.cache/claude-screen/s
 - **Colours** are tuned on the real panel, which washes out mid-tones and leans blue, so the palette is
   more saturated than it looks on a monitor.
 
-**Limitations.** With the stock firmware the screen can't tell when your computer goes to sleep, so it
-keeps showing the last picture; the "Napping since" time tells you how old it is. The screen also needs
-to be on the same local network as the computer that drives it.
+### Running in the background
+
+The updater is one small background program per computer. It's started by Claude Code's `SessionStart` hook, or
+at login if you turned autostart on. It has no window. In Task Manager it's **pythonw.exe** under Background
+processes (its command line ends in `claude_screen.py daemon`), and with autostart it's **ClaudeDeskBuddy** under
+Startup apps. `claude_screen.py off` stops it, and so does ending it in Task Manager: the screen keeps its last
+picture until the next Claude Code session starts it again.
+
+What it costs, measured on a Windows desktop:
+
+| | how often | cost |
+|---|---|---|
+| Drawing a picture | on changes: every 15 s or so at work, once a minute napping | 0.05 to 0.15 s of CPU |
+| Uploading it | with each picture | 40 to 250 KB over your home Wi-Fi, never the internet |
+| Is music playing? (asks Windows' media controls) | every 3 s, so a new song shows right away | ~2 ms of CPU |
+| Is a game running? (Windows' list of programs, window titles) | every 10 s | ~3 ms of CPU |
+| Weather (Open-Meteo) | every 30 min | one small web request |
+| Unpushed work (`git status` in the project) | every 2 min | ~60 ms (a few quick `git` runs) |
+| Memory | | about 60 MB |
+
+A long day of heavy Claude use comes to about 2,000 pictures: around 4 minutes of CPU spread across the day, and
+about 120 MB sent to the screen on your local network. At night, once the screen goes dark, it sends nothing.
+On a laptop on battery, the checks every few seconds keep the CPU from resting completely; switch them off with
+`"music": false` / `"games": false` if that matters to you.
+
+**When the computer goes.** On shut down, restart, log off and sleep, the updater turns the screen dark (and
+brings it back when the computer is back), so it doesn't stay frozen on an old picture. A power cut or a crash
+gives no warning, so then the screen keeps its last picture; the "Napping since" time tells you how old it is.
+
+**Limitations.** The screen can't keep time or draw anything by itself (the stock firmware only plays the
+pictures it's sent), so the clock and the animations need the computer on. It also needs to be on the same local
+network as the computer that drives it.
 
 ## Project layout
 
