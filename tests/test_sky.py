@@ -44,3 +44,20 @@ class Pulse(unittest.TestCase):
             self.assertLessEqual(hi, 255)
             self.assertTrue(hi > normal or normal == 255, normal)
             self.assertGreaterEqual(hi - normal, min(60, 255 - normal))     # (a visible jump, even when dim)
+
+
+class Snow(unittest.TestCase):
+    def test_cover(self):
+        from buddy.weather import snow_cover
+        c = snow_cover(0, "snow", 2, -3, 0.5)
+        self.assertGreater(c, 0)
+        self.assertAlmostEqual(snow_cover(c, "cloudy", 1, -5, 2), c, delta=0.05)    # keeps while it freezes
+        self.assertLess(snow_cover(c, "clear", 1, 8, 1), c / 2)                      # melts when it's warm
+        self.assertLess(snow_cover(c, "rain", 1, 4, 1), snow_cover(c, "cloudy", 1, 4, 1))   # faster in rain
+
+    def test_snowman(self):
+        from buddy.weather import snowman_for
+        cache = {"cover": 0.8, "cover_since": 0}
+        self.assertEqual([snowman_for(cache, m * 60, -2) for m in (5, 25, 55, 100)], [0, 1, 2, 3])
+        self.assertEqual(snowman_for({"cover": 0.3, "cover_since": 0}, 7200, 3), 4)            # thawing
+        self.assertEqual(snowman_for({"cover": 0.0}, 7200, -2), 0)                             # gone with the snow

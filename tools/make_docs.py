@@ -81,6 +81,8 @@ STATES = [  # file, state, headline, detail, prop, extra view fields
     ("christmas", "idle", "Napping since 18:10", "Today: 2 sessions · 96 tools · 41k tok", "",
      {**nap("snow", -3, sky=sky("snow", 1, temp="cold", night=True, sunny=False)), "clock": "19:07",
       "tree": "presents"}),
+    ("wx-snowman", "idle", "Napping since 15:20", "Today: 3 sessions · 212 tools · 96k tok", "",
+     {**nap("cloud", -4, sky=sky("cloudy", temp="cold", cover=0.8, snowman=3)), "clock": "16:05"}),
     ("wx-dusk", "idle", "Napping since 15:50", "Today: 3 sessions · 212 tools · 96k tok", "",
      {**nap("sun", 6, sky=sky("clear", glow=["dusk", 0.9, -1])), "clock": "16:12"}),
     ("wx-dusk-cloudy", "idle", "Napping since 15:50", "Today: 3 sessions · 212 tools · 96k tok", "",

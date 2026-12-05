@@ -77,6 +77,10 @@ def weather_layer(fr, view, sky, n, L, front, over=False):
     if not front:
         if sky.get("glow") and not over:                              # dawn / dusk on the horizon
             draw_glow(d, sky, 120 if view.get("clock") else 0)
+        if sky.get("snowman") and not over:                           # built out of the snow on the ground
+            nap = bool(view.get("clock"))
+            if not (nap and view.get("tree")):                        # (the Christmas tree has that spot)
+                draw_snowman(d, 216 if nap else 4, GROUND + 1, sky["snowman"])
         if sky.get("night") and kind == "clear" and not over:      # a starry evening and a little moon
             g = sky["glow"][1] if sky.get("glow") else 0
             for j in range(26):
@@ -122,6 +126,11 @@ def weather_layer(fr, view, sky, n, L, front, over=False):
                 x = (x0 + 3 * _wave(n, L, 14, ph) + yy * sky.get("wind", 0) * 0.4) % W
                 d.rectangle([x, SCENE_Y + yy, x + sz - 1, SCENE_Y + yy + sz - 1], fill=SNOW_C)
             d.rectangle([0, GROUND - 1 - level, W, GROUND + 1], fill=(205, 210, 222))     # snow on the ground
+        if sky.get("cover") and kind != "snow":                    # snow still lying after it stopped
+            depth = 1 + int(sky["cover"] * 3)
+            d.rectangle([0, GROUND - depth, W, GROUND + 1], fill=(205, 210, 222))
+            for x in range(3, W, 17):                                # a few drifts
+                d.rectangle([x, GROUND - depth - 1, x + 5 + (x % 3) * 2, GROUND - depth], fill=(220, 224, 234))
         if kind == "hail":
             for j in range(12):
                 x0, y0 = rnd.randrange(W), rnd.randrange(band)
@@ -222,6 +231,52 @@ def draw_glow(d, sky, x0=0):
         if cy < GROUND + 6:
             d.ellipse([196, cy - 9, 214, cy + 9], fill=SUN_LOW + (int(255 * min(1.0, g + 0.2)),))
             d.rectangle([190, GROUND, 220, GROUND + 12], fill=(0, 0, 0, 0))    # (behind the horizon)
+
+
+SNOWMAN = ["....kkk....",           # a top hat, coal eyes, a carrot, a red scarf, stick arms, coal buttons
+           "...kkkkk...",
+           "....www....",
+           "...wkwkw...",
+           "...wwwoo...",
+           "....www....",
+           "...rrrrr...",
+           "a.wwwkwww.a",
+           ".awwwwwwwa.",
+           "..wwwkwww..",
+           "...wwwww...",
+           "..wwwwwww..",
+           ".wwwwwwwww.",
+           ".wwwwwwwww.",
+           ".wwwwwwwww.",
+           "..wwwwwww.."]
+SNOWMAN_C = {"w": (236, 240, 250), "k": (30, 30, 36), "o": (250, 130, 30), "r": (214, 52, 60), "a": (120, 80, 50)}
+
+
+def snowman_rows(stage):
+    """The snowman as built so far: 1 the big ball, 2 two balls, 3 the lot, 4 thawing (head slipping, hat off,
+    arms gone, the bottom slumping)."""
+    if stage == 1:
+        return SNOWMAN[11:]
+    if stage == 2:
+        return [r.replace("a", ".") for r in SNOWMAN[7:]]
+    if stage == 3:
+        return SNOWMAN
+    head = ["." + r[:-1] for r in SNOWMAN[2:6]]                    # slid over a little
+    body = [r.replace("a", ".") for r in SNOWMAN[6:11]]
+    return head + body + [".wwwwwwwww.", "wwwwwwwwwww", "wwwwwwwwwww", ".wwwwwwwww."]
+
+
+def draw_snowman(d, x, ground, stage, p=2):
+    rows = snowman_rows(stage)
+    y = ground - len(rows) * p
+    for ry, row in enumerate(rows):
+        for rx, ch in enumerate(row):
+            if ch != ".":
+                d.rectangle([x + rx * p, y + ry * p, x + rx * p + p - 1, y + ry * p + p - 1], fill=SNOWMAN_C[ch])
+    if stage == 4:                                                  # its hat, fallen in the snow beside it
+        hx = x - 11 if x > W // 2 else x + 23                          # (on whichever side has room)
+        d.rectangle([hx, ground - 4, hx + 9, ground - 1], fill=SNOWMAN_C["k"])
+        d.rectangle([hx + 2, ground - 8, hx + 7, ground - 4], fill=SNOWMAN_C["k"])
 
 
 def haze(d, y, off, rows):

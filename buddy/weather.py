@@ -78,6 +78,11 @@ def weather(now, cfg):
             cache["wet"] = max(0.0, cache.get("wet", 0) - 0.25 * hours)
         if kind == "snow" and prev and prev != "snow":
             cache["snow_started"] = now
+        cache["cover"] = snow_cover(cache.get("cover", 0), kind, sky_kind(code)[1], cache["now"]["tc"], hours)
+        if cache["cover"] > 0:
+            cache.setdefault("cover_since", now)
+        else:
+            cache.pop("cover_since", None)
         cache["kind"], cache["ts"] = kind, now
     except Exception:
         pass                                                    # offline: keep the last reading
@@ -99,6 +104,32 @@ def sky_kind(code):
              77: ("snow", 1), 85: ("snow", 1), 86: ("snow", 3), 95: ("storm", 3), 96: ("hail", 2), 99: ("hail", 3),
              45: ("fog", 1), 48: ("fog", 2)}
     return table.get(code) or (("clear", 1) if code in (0, 1) else ("cloudy", 1))
+
+
+def snow_cover(cover, kind, level, tc, hours):
+    """How much snow lies on the ground (0..1): it piles up while it snows, keeps while it freezes, and melts
+    above zero (faster the warmer it is, and in rain)."""
+    if kind == "snow":
+        return round(min(1.0, cover + 0.5 * level * hours), 2)
+    if tc > 0:
+        melt = (0.2 + 0.06 * tc + (0.3 if kind in RAINY else 0)) * hours
+    else:
+        melt = 0.02 * hours
+    return round(max(0.0, cover - melt), 2)
+
+
+SNOWMAN_AT = (20 * 60, 50 * 60, 90 * 60)          # snow on the ground this long: one ball, two, the whole snowman
+
+
+def snowman_for(cache, now, tc):
+    """0 (none), 1-3 (being built), 4 (thawing: warm, and the snow going) for the snow on the ground."""
+    cover, since = cache.get("cover", 0), cache.get("cover_since")
+    if cover < 0.05 or since is None:
+        return 0
+    stage = sum(now - since >= s for s in SNOWMAN_AT)
+    if stage == 3 and tc > 0 and cover < 0.4:
+        return 4
+    return stage
 
 
 GLOW_BEFORE, GLOW_AFTER = 40 * 60, 40 * 60          # dawn and dusk: this long either side of sunrise / sunset
@@ -138,6 +169,11 @@ def sky_for(cache, now):
             "temp": "cold" if tc <= 0 else "hot" if tc >= 30 else "",
             "sunny": cur["code"] in (0, 1) and day,
             "wet": round(cache.get("wet", 0), 1)}
+    if cache.get("cover", 0) >= 0.05:
+        sky["cover"] = round(cache["cover"], 1)                  # snow lying on the ground
+        man = snowman_for(cache, now, tc)
+        if man:
+            sky["snowman"] = man
     glow = glow_for(cache, now, kind, level)
     if glow:
         sky["glow"] = glow

@@ -156,7 +156,9 @@ lights the scene up, no umbrella); `own_sky(sky)` can swap the weather for its o
   `rain_started` in `weather.json`; `sky_for()` turns that into `view["sky"]`; `weather_layer()` draws it behind
   and in front of each frame. `sky["moon"]` (0..27, `moon_phase`, from the clock) draws tonight's moon (`draw_moon`);
   `sky["glow"]` (`glow_for`: Open-Meteo's sunrise/sunset, scaled by the weather, none in real rain/snow) draws dawn /
-  dusk (`draw_glow`). Both are only set when they apply, so older views render unchanged. Storms: `render_gif` picks a thunderclap for ~60% of GIFs with 40+ frames
+  dusk (`draw_glow`). `sky["cover"]` (snow lying, `snow_cover`) and
+  `sky["snowman"]` (1-3 built, 4 thawing, `snowman_for`) draw snowy ground and `draw_snowman`. All only set when they
+  apply, so older views render unchanged. Storms: `render_gif` picks a thunderclap for ~60% of GIFs with 40+ frames
   (`drawing.flash`); `Stage.mascot` plays the scare for `SCARE` frames and darkens the mascot on the two flash
   frames; `draw_bolt` goes in after the scene, in the widest open sky (never hidden behind the mascot or the clock). Busy skies double GIF size: keep loops short.
 - Animation: `walk_plan()` scripts the working loop (walk, stop to use the prop via `prop_rows(k=…)`, look

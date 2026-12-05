@@ -168,7 +168,8 @@ dresses for it.
     <td align="center"><img src="docs/wx-cold.gif" width="180"><br><sub>Below zero: scarf, frosty breath (tugged down for a yawn)</sub></td>
   </tr>
   <tr>
-    <td align="center" colspan="4"><img src="docs/wx-hot.gif" width="180"><br><sub>Above 30°: shades and heat haze</sub></td>
+    <td align="center" colspan="2"><img src="docs/wx-hot.gif" width="180"><br><sub>Above 30°: shades and heat haze</sub></td>
+    <td align="center" colspan="2"><img src="docs/wx-snowman.gif" width="180"><br><sub>After real snow, a snowman: a ball, then two, then the lot (it stays while the snow does, and droops when it thaws)</sub></td>
   </tr>
 </table>
 
