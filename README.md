@@ -269,6 +269,10 @@ fireflies on summer evenings. (Rain, snow and wind take over when they come.)
 - **Brightness** dims after 30 minutes of napping. Between 23:00 and 07:00 the napping screen stays lit
   for three minutes (long enough to see the clock), then goes dark. After a reboot both count from when the
   updater started. It wakes as soon as Claude starts working, and stays lit while music plays or a game runs.
+- **When the computer goes**, the screen goes dark with it, rather than staying frozen on the last picture: on
+  shut down, restart, log off and sleep (it lights up again when the computer is back). A power cut or a crash
+  gives no warning, so then it keeps its picture. Only the computer on the screen does this; turn it off with
+  `"off_with_pc": false` in `~/.claude/claude-screen.json`.
 
 </details>
 

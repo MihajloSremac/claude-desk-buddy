@@ -70,6 +70,7 @@ outside.py (music playing, games running) ─ eggs/ ────────┤
 | `render/frame.py` | `drawing`: the frame being drawn and this GIF's thunderclap, shared while a GIF renders |
 | `render/gif.py` | `render_gif()`: header + scene + weather per frame, the address in the header, hand-over rotation |
 | `daemon.py`, `process.py`, `device.py` | the updater loop; starting/stopping it; the screen's HTTP API |
+| `goodbye.py` | `watch(away, back)`: shutdown / log off / sleep (a hidden window on Windows, SIGTERM elsewhere) |
 | `autostart.py`, `cli.py` | login autostart; the command line and `preview` |
 
 State that lives between updates (all inside the updater process): `outside._outside` (polling), `yakuza._ROT`
@@ -166,6 +167,9 @@ lights the scene up, no umbrella); `own_sky(sky)` can swap the weather for its o
   The screen freezes its animation while it receives an upload (seen on video), so the phase is taken at the
   moment the upload starts, and the switch happens right after it. Updates that keep the same animation are
   spaced `CONTINUE_EVERY` (15 s) apart to freeze it less often. Log lines say "(continued)".
+- The computer going away (`goodbye.py`): the updater sets `brt=0` if the screen shows this computer, pauses
+  until it's back, then re-reads the screen (`ready = False`) so the brightness comes back. `"off_with_pc": false`
+  turns it off. Only Windows has been tried (by sending the window the messages, `tests/test_goodbye.py`).
 - Device API (stock firmware): `POST /doUpload?dir=/image/` (multipart field `file`), `/set?img=/image/x.gif`,
   `/set?theme=3` (photo album), `/set?i_i=30&autoplay=0`, `/set?brt=N` (-10..255), `/brt.json`,
   `/filelist?dir=/image/`, `/delete?file=…`, `/v.json` (model + firmware).

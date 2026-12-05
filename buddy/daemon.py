@@ -7,8 +7,9 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
-from buddy.config import BRIGHTNESS_FILE, DEVICE_FILE, DISABLED_FILE, HOST_ID, PORT, STATE_DIR, log
+from buddy.config import BRIGHTNESS_FILE, CONFIG, DEVICE_FILE, DISABLED_FILE, HOST_ID, PORT, STATE_DIR, _load, log
 from buddy.device import Device, discover
+from buddy.goodbye import watch
 from buddy.render.frame import drawing
 from buddy.render.gif import render_gif, timeline
 from buddy.view import NIGHT_GRACE, build_view, is_night
@@ -52,6 +53,24 @@ def daemon():
     prev_reset, prev_pct, fresh = None, None, None
     shown, est_render = None, 1.0                  # what's playing on the screen, and how long a render takes
     started = time.time()
+    pc = {"away": False, "back": False}
+
+    def away():                                  # shutting down, logging off, going to sleep: the screen goes dark
+        pc["away"] = True                        # (rather than stay frozen on the last picture)
+        if _load(CONFIG).get("off_with_pc", True) is False:
+            return
+        try:
+            if dev.owner()[1] in (None, HOST_ID):      # (only if it's showing this computer)
+                dev.get("/set?brt=0", timeout=3)
+                log("computer going away: screen dark")
+        except Exception as e:
+            log("computer going away; couldn't darken the screen:", e)
+
+    def back():
+        pc["away"], pc["back"] = False, True
+        log("computer back")
+
+    watch(away, back)
     log("claude-screen updater on", socket.gethostname(), f"({HOST_ID}), screen at", dev.ip)
     while True:
         try:                                     # `claude_screen.py off` pokes us with "stop"
@@ -70,6 +89,11 @@ def daemon():
         if DISABLED_FILE.exists():
             log("turned off")
             return
+        if pc["away"]:                           # (on its way out: don't light the screen up again)
+            time.sleep(1)
+            continue
+        if pc["back"]:                           # woke up: read the screen afresh, bring the light back
+            pc["back"], ready, managing, last_key, shown = False, False, False, None, None
         try:
             if not ready:
                 dev.setup()
@@ -140,7 +164,7 @@ def daemon():
                                 log("brightness changed on the device; new normal", normal_brt)
                 if managing:
                     brt = wanted_brightness(normal_brt, meta, view, now)
-                    if brt != cur_brt:
+                    if brt != cur_brt and not pc["away"]:
                         dev.get(f"/set?brt={brt}")
                         log("brightness", cur_brt, "->", brt)
                         cur_brt = brt
