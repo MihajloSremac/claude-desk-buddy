@@ -67,7 +67,9 @@ def render_gif(view, correct=True, start_ms=0):
     import random
     clap = sky and sky.get("kind") == "storm" and len(plan) >= 40 and view.get("thunder", random.random() < 0.6)
     drawing.flash = len(plan) * 5 // 8 if clap else None
-    egg = EGGS.get(view.get("egg") or "") if view["state"] != "idle" else None    # (idle: it has a scene)
+    # an easter egg's backdrop while Claude works (idle: it has a scene; napping against a limit's wall, the big
+    # clock needs the room, so it naps there in its outfit only)
+    egg = EGGS.get(view.get("egg") or "") if view["state"] != "idle" and not view.get("napping") else None
     over = view["state"] == "idle" and view.get("egg") in EGGS      # its scene has its own sky: weather goes on top
     rgb, frame_ms = [], sum(dur for _, _, dur in plan) / len(plan)
     for n, (b, draw_fn, dur) in enumerate(plan):

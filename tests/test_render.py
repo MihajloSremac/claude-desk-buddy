@@ -126,3 +126,22 @@ class KinoSnow(unittest.TestCase):
         self.assertEqual(v["sky"]["kind"], "snow")
         v = apply_outside({**BASE, "state": "working", "sky": {**STORM, "kind": "clear"}}, None, "metro")
         self.assertEqual(v["sky"]["kind"], "clear")              # (other eggs keep the real weather at work)
+
+
+class LimitNapInAnEgg(unittest.TestCase):
+    """Napping against a limit's wall during an easter egg: the big clock needs the room, so no egg backdrop."""
+
+    def test_no_backdrop_behind_the_clock(self):
+        from unittest import mock
+        from buddy.eggs import EGGS
+        v = {**BASE, "state": "limited", "napping": True, "clock": "21:22", "egg": "metro", "sky": None}
+        with mock.patch.object(type(EGGS["metro"]), "backdrop") as back, \
+                mock.patch.object(type(EGGS["metro"]), "overlay") as over:
+            render_gif(v, correct=False)
+            render_gif({**v, "napping": False, "clock": ""}, correct=False)
+        self.assertEqual(back.call_count, over.call_count)
+        self.assertTrue(back.called)                         # (only for the one that isn't napping)
+        n_first = back.call_count
+        with mock.patch.object(type(EGGS["metro"]), "backdrop") as back2:
+            render_gif(v, correct=False)
+        self.assertFalse(back2.called, n_first)
