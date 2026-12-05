@@ -284,6 +284,8 @@ def build_view(now=None, extra_reaction=None):
     meta = {"quiet_for": now - last_activity, "open_sessions": len(sessions), "last_activity": last_activity,
             "napping_for": nap,
             "five_reset": raw_five.get("resets_at"), "five_pct": p5}
+    if state == "needs_you":
+        meta["waiting_for"] = now - rec.get("ts", now)          # (the updater pulses the screen after a while)
     apply_outside(view, music, egg, game[1] if game else "")
     return view, meta
 

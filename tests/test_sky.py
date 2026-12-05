@@ -34,3 +34,13 @@ class Glow(unittest.TestCase):
         for kind, level in (("rain", 2), ("snow", 1), ("storm", 3), ("hail", 2)):
             self.assertIsNone(glow_for(self.SUN, 50_000, kind, level), kind)   # not through proper weather
         self.assertIsNone(glow_for({}, 50_000, "clear", 1))                     # (no sunrise / sunset known yet)
+
+
+class Pulse(unittest.TestCase):
+    def test_brighter_than_normal(self):
+        from buddy.daemon import pulse_level
+        for normal in (1, 18, 50, 120, 255):
+            hi = pulse_level(normal)
+            self.assertLessEqual(hi, 255)
+            self.assertTrue(hi > normal or normal == 255, normal)
+            self.assertGreaterEqual(hi - normal, min(60, 255 - normal))     # (a visible jump, even when dim)

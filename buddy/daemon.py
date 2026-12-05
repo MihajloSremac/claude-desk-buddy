@@ -15,6 +15,12 @@ from buddy.render.gif import render_gif, timeline
 from buddy.view import NIGHT_GRACE, build_view, is_night
 
 CONTINUE_EVERY = 15             # seconds between updates that keep the same animation (each upload freezes it)
+PULSE_AFTER, PULSE_EVERY = 120, 60      # waiting for you this long: flash the screen, again every minute
+
+
+def pulse_level(normal):
+    """How bright the attention pulse flashes: well above your usual level, whatever that is."""
+    return min(255, max(normal * 3, normal + 60, 90))
 
 
 def wanted_brightness(normal, meta, view, now=None):
@@ -52,7 +58,7 @@ def daemon():
     normal_brt, cur_brt, brt_checked, managing = None, None, 0.0, False
     prev_reset, prev_pct, fresh = None, None, None
     shown, est_render = None, 1.0                  # what's playing on the screen, and how long a render takes
-    started = time.time()
+    started, last_pulse = time.time(), 0.0
     pc = {"away": False, "back": False}
 
     def away():                                  # shutting down, logging off, going to sleep: the screen goes dark
@@ -168,6 +174,16 @@ def daemon():
                         dev.get(f"/set?brt={brt}")
                         log("brightness", cur_brt, "->", brt)
                         cur_brt = brt
+                    # Waiting on you for a while: three quick flashes now and then, to catch the corner of your eye.
+                    if (view["state"] == "needs_you" and meta.get("waiting_for", 0) >= PULSE_AFTER
+                            and now - last_pulse >= PULSE_EVERY and not pc["away"]
+                            and _load(CONFIG).get("pulse", True) is not False):
+                        last_pulse, hi = now, pulse_level(normal_brt)
+                        for _ in range(3):
+                            dev.get(f"/set?brt={hi}")
+                            time.sleep(0.3)
+                            dev.get(f"/set?brt={cur_brt}")
+                            time.sleep(0.3)
             else:
                 managing = False
         except (urllib.error.URLError, OSError, TimeoutError, ValueError) as e:
