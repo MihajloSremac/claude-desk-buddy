@@ -206,9 +206,10 @@ def build_view(now=None, extra_reaction=None):
         nap = min(nap, now - out_ts)
     summary = None
     if state == "idle" and not lim_napping and cfg.get("recap", True) is not False:
-        summary = evening_recap(now, nap)
+        summary = evening_recap(now, nap, p7)
         if summary:
-            state, head, detail, napping_now = "recap", "That's a wrap!", "Here's your day", False
+            state, head, napping_now = "recap", "That's a wrap!", False
+            detail = "Here's your week" if summary.get("week") else "Here's your day"
     heard = f"{music['artist']} {music['title']}" if music else ""
     egg = game[0] if game else egg_for_music(heard, cfg.get("egg_words"))
     if egg != _EGG_LOG[0]:                      # say what turned it on (or off) in the log
@@ -340,11 +341,18 @@ def today_numbers():
     commits, and active seconds (time between replies, gaps over 10 minutes left out)."""
     if time.time() - _stats_cache[0] < 300 and _stats_cache[1] is not None:
         return _stats_cache[1]
-    midnight = time.mktime(time.localtime()[:3] + (0, 0, 0, 0, 0, -1))
+    nums = numbers_since(time.mktime(time.localtime()[:3] + (0, 0, 0, 0, 0, -1)))
+    _stats_cache[:] = [time.time(), nums]
+    return nums
+
+
+def numbers_since(start):
+    """Work since `start` (a timestamp) from the Claude Code transcripts: sessions, tools, tokens, commits,
+    active seconds, and "days": active seconds per local date ("YYYY-MM-DD")."""
     sessions, tools, out_tok, commits, seen, stamps = 0, 0, 0, 0, set(), []
     for f in (Path.home() / ".claude/projects").glob("*/*.jsonl"):
         try:
-            if f.stat().st_mtime < midnight:
+            if f.stat().st_mtime < start:
                 continue
             active = False
             with f.open(errors="ignore") as fh:
@@ -356,7 +364,7 @@ def today_numbers():
                         ts = calendar.timegm(time.strptime(rec["timestamp"][:19], "%Y-%m-%dT%H:%M:%S"))  # UTC
                     except Exception:
                         continue
-                    if ts < midnight:
+                    if ts < start:
                         continue
                     active = True
                     stamps.append(ts)
@@ -374,10 +382,31 @@ def today_numbers():
         except OSError:
             continue
     stamps.sort()
-    secs = sum(b - a for a, b in zip(stamps, stamps[1:]) if b - a <= 600)
-    nums = {"sessions": sessions, "tools": tools, "tokens": out_tok, "commits": commits, "secs": int(secs)}
-    _stats_cache[:] = [time.time(), nums]
-    return nums
+    days = {}
+    for a, b in zip(stamps, stamps[1:]):
+        if b - a <= 600:
+            day = time.strftime("%Y-%m-%d", time.localtime(a))
+            days[day] = days.get(day, 0) + b - a
+    return {"sessions": sessions, "tools": tools, "tokens": out_tok, "commits": commits,
+            "secs": int(sum(days.values())), "days": days}
+
+
+def hours_text(secs):
+    h, m = divmod(int(secs) // 60, 60)
+    return f"{h}h {m:02d}m" if h else f"{m}m"
+
+
+def week_numbers(now, weekly_pct=None):
+    """This week's numbers for Friday's recap: since Monday 00:00."""
+    lt = time.localtime(now)
+    monday = time.mktime(lt[:3] + (0, 0, 0, 0, 0, -1)) - lt.tm_wday * 86400
+    n = numbers_since(monday)
+    busiest = max(n["days"].items(), key=lambda kv: kv[1])[0] if n["days"] else ""
+    stats = {"week": True, "sessions": n["sessions"], "commits": n["commits"], "time": hours_text(n["secs"]),
+             "busiest": time.strftime("%A", time.strptime(busiest, "%Y-%m-%d")) if busiest else ""}
+    if weekly_pct is not None:
+        stats["limit"] = int(weekly_pct)
+    return stats
 
 
 def today_stats():
@@ -393,9 +422,10 @@ RECAP_FILE = STATE_DIR / "recap.json"
 RECAP_HOUR, RECAP_SECS = 18, 90
 
 
-def evening_recap(now, nap):
+def evening_recap(now, nap, weekly_pct=None):
     """The day's numbers for the recap card, for RECAP_SECS of the first nap after 18:00 (the nap has to have just
-    started: nobody's there to see it after an afternoon away). Shown once a day; None otherwise."""
+    started: nobody's there to see it after an afternoon away). Shown once a day; None otherwise. On Fridays it's
+    the week's numbers instead (weekly_pct: the 7-day limit used)."""
     if time.localtime(now).tm_hour < RECAP_HOUR:
         return None
     day = time.strftime("%Y-%m-%d", time.localtime(now))
@@ -406,9 +436,10 @@ def evening_recap(now, nap):
         n = today_numbers()
         if not n["sessions"]:
             return None
-        h, m = divmod(n["secs"] // 60, 60)
-        rec = {"day": day, "from": now, "stats": {"sessions": n["sessions"], "tools": n["tools"],
-                                                  "commits": n["commits"], "time": f"{h}h {m:02d}m" if h else f"{m}m"}}
+        stats = {"sessions": n["sessions"], "tools": n["tools"], "commits": n["commits"], "time": hours_text(n["secs"])}
+        if time.localtime(now).tm_wday == 4:                    # Friday: the whole week
+            stats = week_numbers(now, weekly_pct)
+        rec = {"day": day, "from": now, "stats": stats}
         _write_json(RECAP_FILE, rec)
     return rec["stats"] if now - rec.get("from", 0) < RECAP_SECS else None
 

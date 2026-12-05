@@ -705,11 +705,18 @@ def recap(st):
             (YELLOW, f"{r.get('tools', 0)} tools"),
             (BLUE, f"{r.get('time') or '-'} active"),
             (ORANGE, f"{r.get('sessions', 0)} session{'s' * (r.get('sessions', 0) != 1)}")]
+    title = "TODAY"
+    if r.get("week"):                                     # Friday: the week instead
+        title = "THIS WEEK"
+        rows = [(BLUE, f"{r.get('time') or '-'} active"),
+                (GREEN, f"{r.get('commits', 0)} commit{'s' * (r.get('commits', 0) != 1)}"),
+                (YELLOW, f"Busiest: {r['busiest'][:3]}" if r.get("busiest") else f"{r.get('sessions', 0)} sessions"),
+                (ORANGE, f"Limit: {r['limit']}%" if r.get("limit") is not None else f"{r.get('sessions', 0)} sessions")]
     frames = []
     for i in range(24):
         def f(d, i=i):
             ground(d)
-            d.text((12, SCENE_Y + 6), "TODAY", fill=DIM, font=font(11), anchor="lm")
+            d.text((12, SCENE_Y + 6), title, fill=DIM, font=font(11), anchor="lm")
             for k, (c, text) in enumerate(rows):
                 y = SCENE_Y + 21 + k * 15
                 d.rectangle([12, y - 3, 17, y + 2], fill=c)

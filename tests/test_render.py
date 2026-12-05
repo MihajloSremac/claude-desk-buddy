@@ -41,6 +41,11 @@ class Render(unittest.TestCase):
                 with self.subTest(state=st, sky=bool(sky)):
                     self.gif_ok({**BASE, "state": st, "sky": sky, "thunder": True}, start_ms=777)
 
+    def test_weekly_recap(self):
+        r = {"week": True, "sessions": 5, "commits": 99, "time": "17h 56m", "busiest": "Wednesday", "limit": 64}
+        self.gif_ok({**BASE, "state": "recap", "recap": r, "sky": None})
+        self.gif_ok({**BASE, "state": "recap", "recap": {**r, "busiest": "", "limit": None}, "sky": None})
+
     def test_moments_dogs_and_seasons(self):
         for st in ("idle", "working", "thinking"):
             for extra in ({"moment": "bird", "dog": "red"}, {"moment": "ufo", "dog": "pied"},

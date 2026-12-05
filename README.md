@@ -234,6 +234,9 @@ Friday afternoon, and a recap card on the first nap after 18:00 with what got do
     <td align="center" width="33%"><img src="docs/friday.gif" width="200"><br><sub>Pushing on a Friday after 16:00</sub></td>
     <td align="center" width="33%"><img src="docs/recap.gif" width="200"><br><sub>The end of the day: commits, tools, time</sub></td>
   </tr>
+  <tr>
+    <td align="center" colspan="3"><img src="docs/recap-week.gif" width="200"><br><sub>On Fridays, the whole week instead: time with Claude, commits, your busiest day, and how much of the weekly limit you used</sub></td>
+  </tr>
 </table>
 
 **The seasons** drift past while it naps: leaves in October and November, blossoms in April and May,

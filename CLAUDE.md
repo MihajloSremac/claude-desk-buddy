@@ -75,7 +75,7 @@ outside.py (music playing, games running) ─ eggs/ ────────┤
 
 State that lives between updates (all inside the updater process): `outside._outside` (polling), `yakuza._ROT`
 (scene rotation), `view._EGG_LOG`, `header._art` (cover cache), `fonts._fonts`, `view._stats_cache`. On disk:
-`recap.json` (the evening recap, once a day), `ci.json` (the push being followed), `streak.json` (continuous work: tiredness and the break nudge).
+`recap.json` (the evening recap, once a day; on Fridays the week's, `week_numbers`), `ci.json` (the push being followed), `streak.json` (continuous work: tiredness and the break nudge).
 
 ### Adding an easter egg
 

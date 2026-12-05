@@ -87,23 +87,42 @@ class FridayPush(unittest.TestCase):
 
 
 class Recap(unittest.TestCase):
-    def test_once_on_the_first_evening_nap(self):
-        import tempfile
+    NUMS = {"sessions": 3, "tools": 200, "tokens": 1, "commits": 2, "secs": 4 * 3600 + 5 * 60}
+
+    def patched(self, tmp):
         from pathlib import Path
         from buddy import view
-        nums = {"sessions": 3, "tools": 200, "tokens": 1, "commits": 2, "secs": 4 * 3600 + 5 * 60}
-        with tempfile.TemporaryDirectory() as tmp, \
-                mock.patch.object(view, "RECAP_FILE", Path(tmp) / "recap.json"), \
-                mock.patch.object(view, "today_numbers", return_value=nums):
-            self.assertIsNone(view.evening_recap(local(2026, 12, 4, 17), 0))           # too early
-            self.assertIsNone(view.evening_recap(local(2026, 12, 4, 19), 3600))        # asleep for an hour already
-            t = local(2026, 12, 4, 19, 30)
-            got = view.evening_recap(t, 0)
-            self.assertEqual(got, {"sessions": 3, "tools": 200, "commits": 2, "time": "4h 05m"})
-            self.assertEqual(view.evening_recap(t + 60, 60), got)                      # for a minute and a half
-            self.assertIsNone(view.evening_recap(t + 120, 120))
-            self.assertIsNone(view.evening_recap(t + 3 * 3600, 0))                     # once a day
-            self.assertTrue(view.evening_recap(t + DAY, 0))                            # and again tomorrow
+        week = {**self.NUMS, "sessions": 9, "commits": 21, "secs": 20 * 3600, "days": {"2026-12-02": 30000,
+                                                                                       "2026-12-03": 9000}}
+        return (mock.patch.object(view, "RECAP_FILE", Path(tmp) / "recap.json"),
+                mock.patch.object(view, "today_numbers", return_value=self.NUMS),
+                mock.patch.object(view, "numbers_since", return_value=week))
+
+    def test_once_on_the_first_evening_nap(self):
+        import tempfile
+        from buddy import view
+        with tempfile.TemporaryDirectory() as tmp:
+            a, b, c = self.patched(tmp)
+            with a, b, c:
+                self.assertIsNone(view.evening_recap(local(2026, 12, 3, 17), 0))           # too early
+                self.assertIsNone(view.evening_recap(local(2026, 12, 3, 19), 3600))        # asleep for an hour already
+                t = local(2026, 12, 3, 19, 30)                                            # (a Thursday)
+                got = view.evening_recap(t, 0)
+                self.assertEqual(got, {"sessions": 3, "tools": 200, "commits": 2, "time": "4h 05m"})
+                self.assertEqual(view.evening_recap(t + 60, 60), got)                      # for a minute and a half
+                self.assertIsNone(view.evening_recap(t + 120, 120))
+                self.assertIsNone(view.evening_recap(t + 3 * 3600, 0))                     # once a day
+                self.assertTrue(view.evening_recap(t + DAY, 0))                            # and again tomorrow
+
+    def test_friday_is_the_week(self):
+        import tempfile
+        from buddy import view
+        with tempfile.TemporaryDirectory() as tmp:
+            a, b, c = self.patched(tmp)
+            with a, b, c:
+                got = view.evening_recap(local(2026, 12, 4, 19, 30), 0, 64)
+        self.assertEqual(got, {"week": True, "sessions": 9, "commits": 21, "time": "20h 00m",
+                               "busiest": "Wednesday", "limit": 64})
 
 
 class Steady(unittest.TestCase):

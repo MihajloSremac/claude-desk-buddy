@@ -102,6 +102,8 @@ STATES = [  # file, state, headline, detail, prop, extra view fields
     ("break", "stretch", "Time for a break", "30 min of work · stretch, sip water", "", {}),
     ("recap", "recap", "That's a wrap!", "Here's your day", "",
      {"recap": {"sessions": 4, "tools": 212, "commits": 3, "time": "5h 20m"}}),
+    ("recap-week", "recap", "That's a wrap!", "Here's your week", "",
+     {"recap": {"week": True, "sessions": 14, "commits": 37, "time": "21h 40m", "busiest": "Wednesday", "limit": 64}}),
     ("moment-bird", "working", "Editing app.py", "~/projects/desk-buddy", "pencil",
      {"trail": TRAIL, "moment": "bird", "dog": "red"}),
     ("dog-think", "thinking", "Thinking…", "", "", {"dog": "blue"}),
