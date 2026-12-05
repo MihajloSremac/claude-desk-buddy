@@ -55,9 +55,14 @@ def weather(now, cfg):
                     return None
                 cache["lat"], cache["lon"] = hit["latitude"], hit["longitude"]
         q = urllib.parse.urlencode({"latitude": cache["lat"], "longitude": cache["lon"], "temperature_unit": unit,
-                                    "current": "temperature_2m,weather_code,is_day,wind_speed_10m,wind_gusts_10m"})
+                                    "current": "temperature_2m,weather_code,is_day,wind_speed_10m,wind_gusts_10m",
+                                    "daily": "sunrise,sunset", "timeformat": "unixtime", "timezone": "auto",
+                                    "past_days": 1, "forecast_days": 2})
         with urllib.request.urlopen("https://api.open-meteo.com/v1/forecast?" + q, timeout=6) as r:
-            cur = json.load(r)["current"]
+            got = json.load(r)
+        cur, daily = got["current"], got.get("daily") or {}
+        cache["sun"] = sorted([("rise", int(s)) for s in daily.get("sunrise") or [] if s]
+                              + [("set", int(s)) for s in daily.get("sunset") or [] if s], key=lambda e: e[1])
         code, t = int(cur["weather_code"]), float(cur["temperature_2m"])
         cache["now"] = {"t": int(round(t)), "u": "°", "icon": weather_icon(code, cur.get("is_day", 1)), "code": code,
                         "is_day": cur.get("is_day", 1), "wind": cur.get("wind_speed_10m", 0) or 0,
@@ -96,6 +101,30 @@ def sky_kind(code):
     return table.get(code) or (("clear", 1) if code in (0, 1) else ("cloudy", 1))
 
 
+GLOW_BEFORE, GLOW_AFTER = 40 * 60, 40 * 60          # dawn and dusk: this long either side of sunrise / sunset
+NEW_MOON, LUNATION = 947182440, 29.530588853       # a new moon (2000-01-06 18:14 UTC); days from one to the next
+
+
+def moon_phase(now):
+    """Where the moon is in its cycle, in 28 steps: 0 new, 7 first quarter, 14 full, 21 last quarter."""
+    return round((((now - NEW_MOON) / 86400) % LUNATION) / LUNATION * 28) % 28
+
+
+def glow_for(cache, now, kind, level):
+    """("dawn" | "dusk", strength 0.1..1 in tenths) around the real sunrise / sunset, or None. The weather decides
+    how much of it shows: all of it under a clear sky, less through cloud, a trace through fog or drizzle, and
+    nothing in proper rain, snow or a storm."""
+    seen = {"clear": 1.0, "cloudy": 0.55, "fog": 0.25}.get(kind, 0.2 if kind == "rain" and level == 1 else 0)
+    for which, ts in cache.get("sun") or []:
+        dt = now - ts
+        if -GLOW_BEFORE <= dt <= GLOW_AFTER:
+            g = 1 - abs(dt) / (GLOW_BEFORE if dt < 0 else GLOW_AFTER)
+            g = round(min(1.0, 0.25 + g) * seen, 1)
+            if g >= 0.1:
+                return ["dawn" if which == "rise" else "dusk", g, round(dt / 600)]   # (dt: where the sun is)
+    return None
+
+
 def sky_for(cache, now):
     """What the scene should show for the last weather reading, or None."""
     cur = cache.get("now") or {}
@@ -104,11 +133,19 @@ def sky_for(cache, now):
     kind, level = sky_kind(cur["code"])
     day = bool(cur.get("is_day", 1))
     wind, gust, tc = cur.get("wind", 0), cur.get("gust", 0), cur.get("tc", cur.get("t", 10))
-    return {"kind": kind, "level": level, "night": not day,
+    sky = {"kind": kind, "level": level, "night": not day,
             "wind": 2 if wind >= 45 or gust >= 65 else 1 if wind >= 25 or gust >= 45 else 0,
             "temp": "cold" if tc <= 0 else "hot" if tc >= 30 else "",
             "sunny": cur["code"] in (0, 1) and day,
             "wet": round(cache.get("wet", 0), 1)}
+    glow = glow_for(cache, now, kind, level)
+    if glow:
+        sky["glow"] = glow
+    if not day:
+        sky["moon"] = moon_phase(now)
+        if cache.get("lat", 1) < 0:
+            sky["south"] = True                      # (the moon's lit side is the other way round down there)
+    return sky
 
 
 def busy_sky(sky):

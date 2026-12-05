@@ -75,13 +75,21 @@ def weather_layer(fr, view, sky, n, L, front, over=False):
     kind, level, band = sky["kind"], sky.get("level", 1), GROUND - SCENE_Y
     rnd = random.Random(11)
     if not front:
+        if sky.get("glow") and not over:                              # dawn / dusk on the horizon
+            draw_glow(d, sky, 120 if view.get("clock") else 0)
         if sky.get("night") and kind == "clear" and not over:      # a starry evening and a little moon
+            g = sky["glow"][1] if sky.get("glow") else 0
             for j in range(26):
                 sx, sy = rnd.randrange(4, W - 4), rnd.randrange(SCENE_Y + 4, SCENE_Y + 46)
+                if g and sy > SCENE_Y + 46 - int(g * 40):
+                    continue                                     # (the first stars only, high up, while it's light)
                 twinkle = (n // 4 + j) % 6 == 0
                 d.rectangle([sx, sy, sx + 1, sy + 1], fill=(85, 85, 95) if twinkle else (225, 222, 200))
-            d.ellipse([214, 38, 228, 52], fill=CREAM)
-            d.ellipse([218, 35, 232, 49], fill=BG)
+            if "moon" in sky:
+                draw_moon(d, 213, 36, sky["moon"], sky.get("south", False))
+            else:
+                d.ellipse([214, 38, 228, 52], fill=CREAM)
+                d.ellipse([218, 35, 232, 49], fill=BG)
         if flashing(n) and not over:                                      # lightning: flash, dark, flash
             d.rectangle([0, SCENE_Y, W, GROUND], fill=FLASH_SKY)            # (the bolt: draw_bolt, after the scene)
         if kind in ("rain", "storm", "freezing"):
@@ -158,6 +166,62 @@ def weather_layer(fr, view, sky, n, L, front, over=False):
         d.rectangle([0, 44, 126, 104], fill=(0, 0, 0, 0))
     band_img = lay.crop((0, SCENE_Y, W, GROUND + 3))
     fr.paste(band_img, (0, SCENE_Y), band_img)
+
+
+MOON_LIT, MOON_SHADE, MOON_DARK = CREAM, (196, 190, 160), (44, 44, 58)
+MOON_CRATERS = ((2, 2), (5, 4), (3, 5))                     # (cells, from the top left) a little darker
+
+
+def draw_moon(d, x, y, phase, south=False, p=2, cells=8):
+    """The moon as it is tonight, in cells of p px: phase 0..27 (0 new, 14 full). The unlit part is still
+    faintly there, so a new moon or a thin crescent reads as the moon."""
+    a = 2 * math.pi * phase / 28
+    r = cells / 2
+    for row in range(cells):
+        cy = row + 0.5 - r
+        half = math.sqrt(max(0.0, r * r - cy * cy))
+        for col in range(cells):
+            cx = col + 0.5 - r
+            if abs(cx) > half + 0.15:
+                continue
+            u = -cx if south else cx                      # (lit from the right while waxing, up north)
+            lit = u >= half * math.cos(a) if phase <= 14 else u <= -half * math.cos(a)
+            c = MOON_DARK
+            if lit:
+                c = MOON_SHADE if (col, row) in MOON_CRATERS else MOON_LIT
+            d.rectangle([x + col * p, y + row * p, x + col * p + p - 1, y + row * p + p - 1], fill=c)
+
+
+DUSK = ((62, 36, 92), (150, 52, 110), (222, 84, 84), (246, 140, 52))    # high up to the horizon
+DAWN = ((70, 66, 122), (170, 96, 150), (240, 140, 130), (252, 196, 110))
+SUN_LOW = (255, 170, 60)
+
+
+def draw_glow(d, sky, x0=0):
+    """Dawn or dusk: stepped pixel bands of colour above the horizon (stronger nearer it), the sun low on the
+    right while it's up. sky["glow"] = [kind, strength 0..1, ten-minute steps from sunrise/sunset]. x0: where it
+    starts (napping, the clock is on the left), fading in over the first 40 px."""
+    kind, g, step = sky["glow"]
+    cols = DAWN if kind == "dawn" else DUSK
+    clouded = sky.get("kind") != "clear"
+    top = GROUND - int(14 + 30 * g)
+    rows = GROUND - top
+    for k in range(0, rows, 4):
+        f = k / max(1, rows)                              # 0 high up .. 1 at the horizon
+        c = cols[min(3, int(f * 4))]
+        if clouded:
+            c = mix(c, (110, 110, 120), 0.45)
+        a = g * (0.35 + 0.65 * f)
+        y0, y1 = top + k, min(GROUND - 1, top + k + 3)
+        for x in range(x0, x0 + 40 if x0 else 0, 4):        # (fading in from the clock, in 4 px steps)
+            d.rectangle([x, y0, x + 3, y1], fill=c + (int(255 * a * (x - x0 + 4) / 44),))
+        d.rectangle([x0 + 40 if x0 else 0, y0, W, y1], fill=c + (int(255 * a),))
+    if not clouded:                                       # the sun itself, sinking / rising beside the horizon
+        lift = -step if kind == "dusk" else step          # (up before sunset / after sunrise, below otherwise)
+        cy = GROUND - 2 - lift * 5
+        if cy < GROUND + 6:
+            d.ellipse([196, cy - 9, 214, cy + 9], fill=SUN_LOW + (int(255 * min(1.0, g + 0.2)),))
+            d.rectangle([190, GROUND, 220, GROUND + 12], fill=(0, 0, 0, 0))    # (behind the horizon)
 
 
 def haze(d, y, off, rows):

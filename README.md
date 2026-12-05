@@ -133,7 +133,13 @@ Things worth knowing before they become a problem.
     <td align="center" width="25%"><img src="docs/napping.gif" width="180"><br><sub>Next to a clock and the weather</sub></td>
     <td align="center" width="25%"><img src="docs/napping-limit.gif" width="180"><br><sub>Against the wall until the limit resets</sub></td>
     <td align="center" width="25%"><img src="docs/wx-rain-nap.gif" width="180"><br><sub>Under its umbrella in the rain</sub></td>
-    <td align="center" width="25%"><img src="docs/wx-stars.gif" width="180"><br><sub>A clear evening</sub></td>
+    <td align="center" width="25%"><img src="docs/wx-stars.gif" width="180"><br><sub>A clear night, and tonight's moon</sub></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/wx-dusk.gif" width="180"><br><sub>Sunset, at your real sunset time</sub></td>
+    <td align="center"><img src="docs/wx-dusk-cloudy.gif" width="180"><br><sub>...muted behind the clouds</sub></td>
+    <td align="center"><img src="docs/wx-dawn.gif" width="180"><br><sub>Sunrise on a frosty morning</sub></td>
+    <td align="center"><sub>The moon is the real one: its phase from the date, the lit side the right way round for your half of the world. Dawn and dusk come with the real weather: bright under a clear sky, muted by clouds, a trace in fog or drizzle, and not at all in proper rain or snow.</sub></td>
   </tr>
 </table>
 
