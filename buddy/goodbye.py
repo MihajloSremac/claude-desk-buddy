@@ -6,6 +6,7 @@ broadcasts. Elsewhere: SIGTERM, which systemd and launchd send on shutdown. A po
 warning: the screen then keeps its last picture.
 """
 
+import os
 import sys
 import threading
 
@@ -34,6 +35,9 @@ def _signals(away):
 
 WM_QUERYENDSESSION, WM_ENDSESSION, WM_POWERBROADCAST = 0x0011, 0x0016, 0x0218
 PBT_APMSUSPEND, PBT_APMRESUMESUSPEND, PBT_APMRESUMEAUTOMATIC = 0x0004, 0x0007, 0x0012
+
+
+CLASS = f"ClaudeScreenGoodbye{os.getpid()}"        # (one per process: a test can't reach the running updater)
 
 
 def _windows(away, back):
@@ -80,14 +84,14 @@ def _windows(away, back):
 
         wndproc = WNDPROC(proc)                     # (kept alive for as long as the window is)
         hinst = kernel32.GetModuleHandleW(None)
-        wc = WNDCLASS(lpfnWndProc=wndproc, hInstance=hinst, lpszClassName="ClaudeScreenGoodbye")
+        wc = WNDCLASS(lpfnWndProc=wndproc, hInstance=hinst, lpszClassName=CLASS)
         if not user32.RegisterClassW(ctypes.byref(wc)):
             raise OSError(ctypes.get_last_error())
         user32.CreateWindowExW.restype = wt.HWND
         user32.CreateWindowExW.argtypes = (wt.DWORD, wt.LPCWSTR, wt.LPCWSTR, wt.DWORD, ctypes.c_int, ctypes.c_int,
                                            ctypes.c_int, ctypes.c_int, wt.HWND, wt.HMENU, wt.HINSTANCE, wt.LPVOID)
         # a hidden top-level window: message-only windows don't get the end-of-session and power broadcasts
-        hwnd = user32.CreateWindowExW(0, "ClaudeScreenGoodbye", "claude-screen", 0, 0, 0, 0, 0,
+        hwnd = user32.CreateWindowExW(0, CLASS, "claude-screen", 0, 0, 0, 0, 0,
                                       None, None, hinst, None)
         if not hwnd:
             raise OSError(ctypes.get_last_error())
