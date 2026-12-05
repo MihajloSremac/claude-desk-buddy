@@ -136,6 +136,9 @@ Things worth knowing before they become a problem.
     <td align="center" width="25%"><img src="docs/wx-stars.gif" width="180"><br><sub>A clear night, and tonight's moon</sub></td>
   </tr>
   <tr>
+    <td align="center" colspan="4"><img src="docs/weekend.gif" width="180"><br><sub>Weekend mornings (Saturday and Sunday, 7 to 12): a blanket, a steaming coffee, and one of your dogs curled up beside it all morning</sub></td>
+  </tr>
+  <tr>
     <td align="center"><img src="docs/wx-dusk.gif" width="180"><br><sub>Sunset, at your real sunset time</sub></td>
     <td align="center"><img src="docs/wx-dusk-cloudy.gif" width="180"><br><sub>...muted behind the clouds</sub></td>
     <td align="center"><img src="docs/wx-dawn.gif" width="180"><br><sub>Sunrise on a frosty morning</sub></td>

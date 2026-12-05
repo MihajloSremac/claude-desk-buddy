@@ -13,7 +13,7 @@ from buddy.render.mascot import PROP_COLORS, draw_mascot, draw_prop, prop_rows
 from buddy.render.moments import bird_on_head, draw_backpack, draw_shooting_star, draw_ufo, head_top
 from buddy.render.scenery import (
     BUG_COLORS, BUG_LEGS, BUG_SPRITE, DUST_FADE, DUST_SPECKS, draw_calendar, draw_confetti, draw_hourglass,
-    draw_paper_pile, draw_tree, draw_tumbleweed, draw_wall, hop_squish, make_confetti, walk_plan,
+    draw_blanket, draw_mug, draw_paper_pile, draw_tree, draw_tumbleweed, draw_wall, hop_squish, make_confetti, walk_plan,
 )
 from buddy.render.sky import RAIN_C, SCARE, SNOW_C, SPLASH, draw_breath, draw_umbrella, puddle_spans
 from buddy.weather import RAINY, busy_sky
@@ -615,6 +615,9 @@ def napping(st):
                 mascot(d, ix, base_y - 2, sit=True, arms="up", yawn=True)
             else:
                 mascot(d, ix, base_y + breathe, sit=True, eyes="peek" if peek else "closed", look=look)
+            if view.get("weekend") and not lim:              # a lazy weekend morning: blanket, coffee
+                draw_blanket(d, ix, base_y + (0 if stretch else breathe))
+                draw_mug(d, ix - 13, GROUND, breathe)
             if view.get("pile") and not lim:                  # uncommitted work, piling up beside it
                 draw_paper_pile(d, 216, view["pile"], i)
             if dog and not lim:                               # curled up beside it, head towards it

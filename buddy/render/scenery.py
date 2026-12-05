@@ -197,3 +197,32 @@ def draw_tree(d, x, ground, blink=0, presents=False, p=2):
             d.rectangle([px0 + w // 2 - 1, ground - h, px0 + w // 2, ground - 1], fill=ribbon)     # the ribbon
             d.rectangle([px0, ground - h + h // 2 - 1, px0 + w - 1, ground - h + h // 2], fill=ribbon)
             d.rectangle([px0 + w // 2 - 2, ground - h - 2, px0 + w // 2 + 1, ground - h - 1], fill=ribbon)  # bow
+
+
+PLAID = ((196, 52, 56), (150, 34, 40), (236, 214, 180))         # red, dark red, cream
+
+
+def draw_blanket(d, x, y, s=6):
+    """A plaid blanket draped over the lap of the mascot sitting at x, y (its 14x10 cell box): over its legs and
+    down past its sides, its top edge folded over."""
+    y0, y1 = y + 7 * s + 2, y + 10 * s - 1
+    left, right = x + 2 * s - 3, x + 12 * s + 2
+    d.polygon([(left + 2, y0), (right - 2, y0), (right + 3, y1), (left - 3, y1)], fill=PLAID[0])   # (draping out)
+    for gx in range(left + 3, right, 10):                         # the checks
+        d.rectangle([gx, y0 + 3, gx + 2, y1], fill=PLAID[1])
+    d.rectangle([left - 1, y0 + 9, right + 1, y0 + 10], fill=PLAID[2])
+    d.rectangle([left + 2, y0, right - 2, y0 + 2], fill=PLAID[2])   # the folded-over edge
+
+
+MUG, COFFEE, STEAM = (236, 232, 220), (96, 58, 34), (150, 150, 160)
+
+
+def draw_mug(d, x, ground, phase=0):
+    """A mug of coffee on the ground (x: its left edge), steam curling up from it (phase: which way it curls)."""
+    d.rectangle([x, ground - 10, x + 7, ground - 1], fill=MUG)
+    d.rectangle([x + 1, ground - 10, x + 6, ground - 9], fill=COFFEE)
+    d.rectangle([x + 8, ground - 8, x + 10, ground - 4], fill=MUG)
+    d.rectangle([x + 8, ground - 7, x + 8, ground - 5], fill=(30, 30, 30))   # (the hole in the handle)
+    for k in range(3):
+        sx = x + 2 + (k + phase) % 2 * 2
+        d.rectangle([sx, ground - 14 - k * 4, sx + 1, ground - 13 - k * 4], fill=STEAM)

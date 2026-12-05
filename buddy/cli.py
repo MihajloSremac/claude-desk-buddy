@@ -54,6 +54,7 @@ def preview(state=None, extras=()):
     view["music"], view["egg"], view["card"] = None, "", False
     view["moment"], view["dog"], view["season"] = "", "", ""    # moment=bird|ufo|star dog=blue|pied|red season=autumn...
     view.pop("tree", None)                                     # tree=tree|presents
+    view.pop("weekend", None)                                  # weekend=1
     if view["state"] == "recap":
         view["recap"] = {"sessions": 4, "tools": 212, "commits": 3, "time": "5h 20m"}
         view["clock"] = view["date"] = ""

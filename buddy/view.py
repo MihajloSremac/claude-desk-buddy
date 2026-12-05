@@ -257,6 +257,7 @@ def build_view(now=None, extra_reaction=None):
     nap_scene = state == "idle" and not lim_napping and not music
     calm = not sky or (sky["kind"] not in RAINY + ("snow", "fog") and not sky["wind"])
     view["moment"] = view["dog"] = view["season"] = ""
+    lt_now = time.localtime(now)
     scene = EGGS[egg].scene(view, now) if egg in EGGS else None      # eggs with several scenes pick one
     if scene:
         view["eggscene"] = scene
@@ -280,6 +281,11 @@ def build_view(now=None, extra_reaction=None):
             view["dog"] = dog_visit(now, cfg.get("dogs"))
         if calm and state == "idle":                              # (while it naps: busy loops must stay small)
             view["season"] = season(now, sky)
+        if state == "idle" and not lim_napping and lt_now.tm_wday >= 5 and 7 <= lt_now.tm_hour < 12:
+            view["weekend"] = True                                # a lazy weekend morning: blanket, coffee
+            dogs = [d for d in cfg.get("dogs") or [] if isinstance(d, str)]
+            if dogs and not view["dog"]:
+                view["dog"] = dogs[lt_now.tm_yday % len(dogs)]  # (one of your dogs keeps it company all morning)
         if state == "idle" and not lim_napping:                 # (music or not)
             tree = christmas(now, cfg.get("christmas", "western"))
             if tree:
