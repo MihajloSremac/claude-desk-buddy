@@ -23,6 +23,17 @@ def pulse_level(normal):
     return min(255, max(normal * 3, normal + 60, 90))
 
 
+def rolled_over(window, reset, pct, now):
+    """Follows the running 5h window, (its reset time, % used), to catch the moment it ends. Returns (celebrate,
+    window). Each window ends once: Claude Code reports nothing, or the old time, until you next write to it."""
+    celebrate = False
+    if window and now >= window[0]:
+        celebrate, window = window[1] >= 10, None            # (only after real use)
+    if reset and float(reset) > now:
+        window = (float(reset), pct or 0)
+    return celebrate, window
+
+
 def wanted_brightness(normal, meta, view, now=None):
     """Full brightness while anything happens; dim after 30 quiet minutes; dark at night 3 min into a nap."""
     if view["state"] not in ("idle", "limited"):
@@ -56,7 +67,7 @@ def daemon():
     dev = Device(ip or "0.0.0.0")
     last_key, last_push, fails, ready, owner_ok = None, 0.0, 0, False, False
     normal_brt, cur_brt, brt_checked, managing = None, None, 0.0, False
-    prev_reset, prev_pct, fresh = None, None, None
+    window, fresh = None, None
     shown, est_render = None, 1.0                  # what's playing on the screen, and how long a render takes
     started, last_pulse = time.time(), 0.0
     pc = {"away": False, "back": False}
@@ -117,13 +128,12 @@ def daemon():
             view["ip"] = dev.ip
             meta["uptime"] = now - started
             # 5h window rolled over after real use → celebrate briefly
-            if prev_reset and now > float(prev_reset) and (prev_pct or 0) >= 10 and meta["five_reset"] != prev_reset:
+            celebrate, window = rolled_over(window, meta["five_reset"], meta["five_pct"], now)
+            if celebrate:
                 fresh = {"kind": "fresh", "text": "Fresh limits!", "detail": "5h window reset", "ts": now}
                 view, meta = build_view(now, fresh)
                 view["ip"] = dev.ip
                 meta["uptime"] = now - started
-            if meta["five_reset"]:
-                prev_reset, prev_pct = meta["five_reset"], meta["five_pct"]
 
             key = json.dumps(view, sort_keys=True)
             tl = timeline(view) if key != last_key else None
