@@ -99,6 +99,9 @@ lights the scene up, no umbrella); `own_sky(sky)` can swap the weather for its o
 - `python3 -m unittest discover -s tests` (about 5 s): every module imports, every egg is complete, detection
   (including the lookalikes that must stay off), a whole hook session in a sandbox, the status line, `log()`
   with non-Latin titles, and every state/egg/scene rendering. Run it before committing.
+- CI (`.github/workflows/tests.yml`) runs them on Windows, Linux and macOS, Python 3.8 and 3.13: expected paths and
+  platform behaviour must hold on all of them. A local Windows run doesn't show that: after pushing, check
+  `gh run watch`.
 - Refactors: `python3 tools/render_check.py save` before, `check` after each step: 524 views must render to
   the same bytes. (`make_docs.py` also reproduces the README images byte for byte when nothing changed.)
 - **After any change to how something looks or behaves on screen, update the README images with it.**

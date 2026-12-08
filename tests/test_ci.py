@@ -19,11 +19,12 @@ def run(name, status="completed", conclusion="success"):
 class Pieces(unittest.TestCase):
     def test_where_the_push_ran(self):
         self.assertEqual(ci.push_dir("git push", "/a"), "/a")
-        self.assertEqual(ci.push_dir('cd "D:/Projects/x y" && git push', "/a"), "D:/Projects/x y")
+        self.assertEqual(ci.push_dir('cd "/srv/x y" && git push', "/a"), "/srv/x y")
         self.assertEqual(ci.push_dir("cd /srv/app && git push origin main", "/a"), "/srv/app")
         self.assertEqual(ci.push_dir("git -C ../other push", "/a"), os.path.join("/a", "../other"))
         self.assertEqual(ci.push_dir("cd sub; git push", "/a"), os.path.join("/a", "sub"))
-        if os.name == "nt":                                 # Git Bash paths, which native git can't open
+        if os.name == "nt":                                 # a drive letter, and Git Bash's way of writing one
+            self.assertEqual(ci.push_dir('cd "D:/Projects/x y" && git push', "C:/a"), "D:/Projects/x y")
             self.assertEqual(ci.push_dir("cd /d/work/app && git push", "C:/a"), "d:/work/app")
 
     def test_github_remotes(self):
