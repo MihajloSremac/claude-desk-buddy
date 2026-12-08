@@ -3,6 +3,7 @@
 import json
 import socket
 import time
+import traceback
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -69,7 +70,7 @@ def daemon():
     normal_brt, cur_brt, brt_checked, managing = None, None, 0.0, False
     window, fresh = None, None
     shown, est_render = None, 1.0                  # what's playing on the screen, and how long a render takes
-    started, last_pulse = time.time(), 0.0
+    started, last_pulse, last_error = time.time(), 0.0, ""
     pc = {"away": False, "back": False}
 
     def away():                                  # shutting down, logging off, going to sleep: the screen goes dark
@@ -87,25 +88,43 @@ def daemon():
         pc["away"], pc["back"] = False, True
         log("computer back")
 
+    def asked_to_stop(wait=0.0):
+        """Waits `wait` seconds, listening all along: True once `off` pokes us with "stop" (or says so on disk)."""
+        until = time.time() + wait
+        while True:
+            try:
+                while True:                          # (hooks knock too, to see if we're here: take them all)
+                    conn, _ = lock.accept()
+                    conn.settimeout(0.5)
+                    try:
+                        msg = conn.recv(16)
+                    except OSError:
+                        msg = b""
+                    conn.close()
+                    if msg.startswith(b"stop"):
+                        log("stopping")
+                        return True
+            except BlockingIOError:
+                pass
+            if DISABLED_FILE.exists():
+                log("turned off")
+                return True
+            if time.time() >= until:
+                return False
+            time.sleep(0.5)
+
+    def leave():                                     # turned off: don't leave the screen dimmed or dark
+        try:
+            if managing and normal_brt and cur_brt != normal_brt:
+                dev.get(f"/set?brt={normal_brt}", timeout=3)
+        except Exception:
+            pass
+
     watch(away, back)
     log("claude-screen updater on", socket.gethostname(), f"({HOST_ID}), screen at", dev.ip)
     while True:
-        try:                                     # `claude_screen.py off` pokes us with "stop"
-            conn, _ = lock.accept()
-            conn.settimeout(0.5)
-            try:
-                msg = conn.recv(16)
-            except OSError:
-                msg = b""
-            conn.close()
-            if msg.startswith(b"stop"):
-                log("stopping")
-                return
-        except BlockingIOError:
-            pass
-        if DISABLED_FILE.exists():
-            log("turned off")
-            return
+        if asked_to_stop():
+            return leave()
         if pc["away"]:                           # (on its way out: don't light the screen up again)
             time.sleep(1)
             continue
@@ -210,8 +229,18 @@ def daemon():
                     DEVICE_FILE.write_text(found)
                 elif not found:
                     log("screen not on this network; checking again in 5 min")
-                    time.sleep(300)
+                    if asked_to_stop(300):
+                        return
                 fails = 0
-            time.sleep(10)
+            if asked_to_stop(10):
+                return
+            continue
+        except Exception:                        # anything else: say what, carry on (a dead updater freezes the screen)
+            if traceback.format_exc() != last_error:             # (once: it may repeat every 10 s)
+                last_error = traceback.format_exc()
+                log("updater error:\n" + last_error)
+            shown, ready = None, False
+            if asked_to_stop(10):
+                return
             continue
         time.sleep(1)

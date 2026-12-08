@@ -61,6 +61,17 @@ def _session_path(sid):
     return SESSIONS / f"{safe}.json"
 
 
+def git_re(verbs):
+    """Finds `git commit`, `git -C dir push`...: the verb as git's own command, not any word after "git"
+    (`git stash push`, `git log --grep=push`, a file called push.py)."""
+    arg = r"""(?:"[^"]*"|'[^']*'|[^\s"';&|]+)"""
+    return re.compile(r"\bgit(?:\.exe)?(?:\s+(?:-[Cc]\s+" + arg + r"|--?[\w-]+(?:=" + arg + r")?))*\s+(" + verbs
+                      + r")(?![\w.\-/])")
+
+
+GIT_RE, PUSH_RE = git_re("commit|push"), git_re("push")
+
+
 def reaction_for(ev, failed, fails=0, rough=False):
     """A short celebratory / embarrassed moment for notable Bash results, else None.
     fails = failed commands in a row before this one; rough = this turn already hit 3 in a row."""
@@ -79,7 +90,7 @@ def reaction_for(ev, failed, fails=0, rough=False):
     if "\"interrupted\": true" in out:
         return None
     if TEST_RE.search(cmd):
-        if re.search(r"\b[1-9]\d* (?:failed|failing|errors?)\b|\bfail(?:ed|ures?)?:", out):
+        if re.search(r"\b[1-9]\d* (?:failed|failing|errors?)\b|\bfail(?:ed|ures?)?:(?!\s*0\b)", out):
             return None                                      # exit 0, but something still failed
         if rough:
             return {"kind": "comeback", "text": "Finally, tests pass!", "detail": detail, "ts": now}
@@ -91,7 +102,7 @@ def reaction_for(ev, failed, fails=0, rough=False):
         if m.group(1) == "merge" and friday_afternoon(now):
             return {"kind": "friday", "text": "Merged on a Friday?!", "detail": detail, "ts": now}
         return {"kind": "party", "text": "PR opened!" if m.group(1) == "create" else "PR merged!", "detail": detail, "ts": now}
-    m = re.search(r"\bgit\b[^|;&]*?\b(commit|push)\b", cmd)
+    m = GIT_RE.search(cmd)
     if not m:
         return None
     if any(bad in out for bad in ("nothing to commit", "fatal:", "error:", "rejected")):
@@ -193,7 +204,7 @@ def done_summary(ev):
 
 def hook():
     try:
-        ev = json.load(sys.stdin)
+        ev = json.loads(sys.stdin.buffer.read().decode("utf-8", "replace"))    # (not the console's code page)
     except Exception:
         return
     kind = ev.get("hook_event_name", "")
@@ -211,16 +222,20 @@ def hook():
         _touch_streak(now)
     if kind in ("PostToolUse", "PostToolUseFailure"):
         tool, failed = ev.get("tool_name", ""), kind == "PostToolUseFailure"
+        before = json.dumps(rec)
+        if rec.get("state") == "needs_you" and tool == rec.get("waiting_on"):     # you answered: back to work
+            rec.update({"state": "thinking", "headline": "Thinking…", "detail": "", "tool": "", "ts": now})
+            rec.pop("waiting_on", None)
         if tool in ("Agent", "Task"):                       # a sub-agent finished
             rec["agents"] = max(0, rec.get("agents", 0) - 1)
-        else:
+        elif tool == "Bash":
             r = reaction_for(ev, failed, rec.get("fails", 0), rec.get("rough", False))
             if r:                       # keep the state; just add the moment
                 rec["reaction"] = r
                 if r["kind"] == "comeback":
                     rec["rough"] = False
                 cmd = str((ev.get("tool_input") or {}).get("command") or "")
-                if r["kind"] in ("party", "friday") and re.search(r"\bgit\b[^|;&]*?\bpush\b", cmd):
+                if r["kind"] in ("party", "friday") and PUSH_RE.search(cmd):
                     from buddy.ci import watch_push     # the updater follows that commit's CI from here
                     watch_push(cmd, ev.get("cwd"), now)
             if tool == "Bash" and not ev.get("is_interrupt"):
@@ -228,7 +243,8 @@ def hook():
                 if rec["fails"] >= 3:
                     rec["rough"] = True
         rec.setdefault("started", now)
-        _write_json(path, rec)
+        if json.dumps(rec) != before:       # (nothing to say: don't write over a parallel tool's update)
+            _write_json(path, rec)
         return
     if kind == "PreToolUse":
         tool = ev.get("tool_name", "")
@@ -263,6 +279,10 @@ def hook():
         state, head, detail = "done", "Ready", "New session"
     else:
         return
+    if state == "needs_you":                       # which tool it's about, to tell when you've answered
+        rec["waiting_on"] = ev.get("tool_name", "") if kind == "PreToolUse" else rec.get("tool") or rec.get("waiting_on", "")
+    else:
+        rec.pop("waiting_on", None)
     cwd = ev.get("cwd") or ""
     rec.update({"state": state, "headline": head, "detail": detail, "project": os.path.basename(cwd.rstrip("/")),
                 "cwd": cwd,

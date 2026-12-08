@@ -33,8 +33,9 @@ EVENTS = {                       # event -> matcher (None = no matcher)
     "SessionStart": None,
     "UserPromptSubmit": None,
     "PreToolUse": "*",
-    "PostToolUse": "Bash|Agent|Task",           # reactions, and counting finished sub-agents
-    "PostToolUseFailure": "Bash|Agent|Task",    # the bug / table flip, and failed sub-agents
+    # reactions, counting finished sub-agents, and ending "needs you" once a question or approval is answered
+    "PostToolUse": "Bash|Agent|Task|AskUserQuestion|ExitPlanMode|Edit|MultiEdit|Write|NotebookEdit|WebFetch|WebSearch|mcp__.*",
+    "PostToolUseFailure": "Bash|Agent|Task|AskUserQuestion|ExitPlanMode|Edit|MultiEdit|Write|NotebookEdit|WebFetch|WebSearch|mcp__.*",
     "PreCompact": None,              # "tidying up memory"
     "Notification": None,
     "Stop": None,
@@ -51,7 +52,7 @@ def load_settings():
     if not SETTINGS.exists():
         return {}
     try:
-        return json.loads(SETTINGS.read_text(encoding="utf-8"))
+        return json.loads(SETTINGS.read_text(encoding="utf-8-sig"))
     except ValueError as e:
         sys.exit(f"✗ {SETTINGS} is not valid JSON ({e}); fix it first, nothing was changed.")
 
@@ -165,7 +166,7 @@ def install():
     print(f"  hooks: {', '.join(EVENTS)}")
 
     sl = cfg.get("statusLine") or {}
-    extra = json.loads(CONFIG.read_text(encoding="utf-8")) if CONFIG.exists() else {}
+    extra = json.loads(CONFIG.read_text(encoding="utf-8-sig")) if CONFIG.exists() else {}
     if MARK not in sl.get("command", ""):
         extra["statusline_original"] = sl or None
         extra["statusline_next"] = sl.get("command") if sl.get("type") == "command" else None
@@ -194,7 +195,7 @@ def uninstall():
     strip_ours(cfg.get("hooks", {}))
     if not cfg.get("hooks"):
         cfg.pop("hooks", None)
-    extra = json.loads(CONFIG.read_text(encoding="utf-8")) if CONFIG.exists() else {}
+    extra = json.loads(CONFIG.read_text(encoding="utf-8-sig")) if CONFIG.exists() else {}
     if MARK in (cfg.get("statusLine") or {}).get("command", ""):
         if extra.get("statusline_original"):
             cfg["statusLine"] = extra["statusline_original"]

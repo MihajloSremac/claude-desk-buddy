@@ -551,7 +551,7 @@ Claude Code ── hooks ─────────▶ ~/.cache/claude-screen/s
   `PreCompact`, `Notification`, `Stop` and `SessionEnd`. After updating the project, run `install.py`
   again so new ones get registered.
 - **The updater** redraws only when something changes and uploads the GIF: 40 to 80 KB at work, up to
-  about 250 KB in rain or snow. The screen loops the animation on its own, so it stays smooth without any network traffic. The napping
+  about 250 KB in rain or snow (350 KB for an easter egg in bad weather). The screen loops the animation on its own, so it stays smooth without any network traffic. The napping
   screen is a one-minute animation of about 135 KB, re-sent once a minute to keep the clock right, and
   not while the screen is dark at night.
 - **Smooth hand-overs:** the screen starts every new picture from its first frame, so when only the text

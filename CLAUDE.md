@@ -127,6 +127,11 @@ lights the scene up, no umbrella); `own_sky(sky)` can swap the weather for its o
   something fails: `process.py` (starting/stopping the updater), `autostart.py`, `outside.py` (`_media_linux`,
   `_processes`; macOS has no music detection yet). Run the tests there first: they show what breaks.
 
+- Text and files: Windows' default code page is not UTF-8. Hooks read stdin as bytes and decode UTF-8; pass
+  `encoding="utf-8"` to subprocesses. Write shared files with `_write_file` / `_write_json` only (they retry:
+  Windows refuses to replace a file another process is reading, and the update would be lost).
+- "Needs you" ends on the `PostToolUse` of the tool it was about (`waiting_on`). Claude Code has no "approved"
+  event, so an approved long command keeps showing it until the command finishes.
 - Hooks must never fail loudly or block: `hook()` swallows all errors, and `claude_screen.py` exits quietly for
   `hook` even if `buddy` can't be imported. Hooks don't import Pillow (a test checks): keep them light. New hook
   events must be added to `EVENTS` in `install.py`; users re-run the installer to pick them up.

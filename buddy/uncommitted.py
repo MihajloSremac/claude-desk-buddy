@@ -18,8 +18,9 @@ _cache = {}                     # project dir → (checked at, answer)
 
 
 def _git(d, *args):
-    out = subprocess.run(["git", "-C", d, *args], capture_output=True, text=True, timeout=10,
-                         creationflags=NO_WINDOW, errors="replace")
+    # --no-optional-locks: `git status` would otherwise lock the index now and then, and your own git commands fail
+    out = subprocess.run(["git", "--no-optional-locks", "-C", d, *args], capture_output=True, encoding="utf-8",
+                         errors="replace", timeout=10, creationflags=NO_WINDOW)
     if out.returncode != 0:
         raise OSError(out.stderr.strip()[:100])
     return out.stdout

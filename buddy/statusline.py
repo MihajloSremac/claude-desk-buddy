@@ -6,17 +6,29 @@ import shutil
 import subprocess
 import sys
 
-from buddy.config import CONFIG, STATE_DIR, STATUS, _load
+from buddy.config import CONFIG, STATUS, _load, _write_file
+
+
+def keep_limits(data, before):
+    """The status JSON to save. A new session (or one just past a reset) reports no limits until its first reply:
+    keep the last ones known, or the bars would go blank (they're the account's, not the session's)."""
+    try:
+        st = json.loads(data)
+        old, new = before.get("rate_limits") or {}, st.get("rate_limits") or {}
+        missing = {k: v for k, v in old.items() if v and not new.get(k)}
+        if not missing:
+            return data
+        st["rate_limits"] = {**new, **missing}
+        return json.dumps(st).encode("ascii")
+    except (ValueError, AttributeError, TypeError):
+        return data
 
 
 def statusline():
     """Save the status line JSON for the screen, then hand it to the user's own status line (if any)."""
     data = sys.stdin.buffer.read()
     try:
-        STATE_DIR.mkdir(parents=True, exist_ok=True)
-        tmp = STATUS.with_suffix(f".{os.getpid()}.tmp")
-        tmp.write_bytes(data)
-        os.replace(tmp, STATUS)
+        _write_file(STATUS, keep_limits(data, _load(STATUS)))
     except OSError:
         pass
     nxt = _load(CONFIG).get("statusline_next")
@@ -40,4 +52,4 @@ def statusline():
     c = (st.get("context_window") or {}).get("used_percentage")
     if c is not None:
         parts.append(f"ctx {round(c)}%")
-    print(" · ".join(parts))
+    sys.stdout.buffer.write((" · ".join(parts) + "\n").encode("utf-8"))      # (Claude Code reads UTF-8)

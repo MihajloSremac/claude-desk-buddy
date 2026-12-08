@@ -1,5 +1,6 @@
 """Watching CI after a push, the limit pace ticks, and the backpack for a nearly full context."""
 import json
+import os
 import tempfile
 import unittest
 from pathlib import Path
@@ -20,7 +21,10 @@ class Pieces(unittest.TestCase):
         self.assertEqual(ci.push_dir("git push", "/a"), "/a")
         self.assertEqual(ci.push_dir('cd "D:/Projects/x y" && git push', "/a"), "D:/Projects/x y")
         self.assertEqual(ci.push_dir("cd /srv/app && git push origin main", "/a"), "/srv/app")
-        self.assertEqual(ci.push_dir("git -C ../other push", "/a"), "../other")
+        self.assertEqual(ci.push_dir("git -C ../other push", "/a"), os.path.join("/a", "../other"))
+        self.assertEqual(ci.push_dir("cd sub; git push", "/a"), os.path.join("/a", "sub"))
+        if os.name == "nt":                                 # Git Bash paths, which native git can't open
+            self.assertEqual(ci.push_dir("cd /d/work/app && git push", "C:/a"), "d:/work/app")
 
     def test_github_remotes(self):
         self.assertEqual(ci.github_repo("https://github.com/me/app.git"), "me/app")

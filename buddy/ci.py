@@ -27,13 +27,14 @@ NO_WINDOW = 0x08000000 if os.name == "nt" else 0
 
 def push_dir(cmd, cwd):
     """Where a push command ran: `cd <dir> && git push`, `git -C <dir> push`, or the session's folder."""
-    m = re.match(r"""\s*cd\s+(?:"([^"]+)"|'([^']+)'|(\S+))\s*&&""", cmd)
-    if m:
-        return next(g for g in m.groups() if g)
-    m = re.search(r"""\bgit\s+-C\s+(?:"([^"]+)"|'([^']+)'|(\S+))""", cmd)
-    if m:
-        return next(g for g in m.groups() if g)
-    return cwd
+    m = (re.match(r"""\s*cd\s+(?:"([^"]+)"|'([^']+)'|([^\s;&|]+))\s*(?:&&|;|\n)""", cmd)
+         or re.search(r"""\bgit\s+-C\s+(?:"([^"]+)"|'([^']+)'|(\S+))""", cmd))
+    if not m:
+        return cwd
+    d = os.path.expanduser(next(g for g in m.groups() if g))
+    if os.name == "nt":                                   # Git Bash writes D:\\work as /d/work
+        d = re.sub(r"^/([a-zA-Z])(?=/|$)", lambda g: g.group(1) + ":", d)
+    return d if os.path.isabs(d) else os.path.join(cwd, d)
 
 
 def watch_push(cmd, cwd, now):
@@ -42,7 +43,8 @@ def watch_push(cmd, cwd, now):
 
 
 def _git(d, *args):
-    out = subprocess.run(["git", "-C", d, *args], capture_output=True, text=True, timeout=10, creationflags=NO_WINDOW)
+    out = subprocess.run(["git", "-C", d, *args], capture_output=True, encoding="utf-8", errors="replace", timeout=10,
+                         creationflags=NO_WINDOW)
     return out.stdout.strip() if out.returncode == 0 else ""
 
 
@@ -70,13 +72,15 @@ def gh_path():
 def _api(path):
     """GET a GitHub API path → parsed JSON. Raises on errors (no access, network)."""
     try:
-        out = subprocess.run([gh_path(), "api", path], capture_output=True, text=True, timeout=15,
-                             creationflags=NO_WINDOW)
+        out = subprocess.run([gh_path(), "api", path], capture_output=True, encoding="utf-8", errors="replace",
+                             timeout=15, creationflags=NO_WINDOW)
         if out.returncode == 0:
             return json.loads(out.stdout)
-        raise OSError((out.stderr or "gh failed").strip()[:120])
-    except FileNotFoundError:                       # no gh: plain HTTPS, with a token if there is one
-        _anon[0] = not (os.environ.get("GH_TOKEN") or os.environ.get("GITHUB_TOKEN"))
+        if "gh auth login" not in (out.stderr or ""):
+            raise OSError((out.stderr or "gh failed").strip()[:120])
+    except FileNotFoundError:
+        pass
+    _anon[0] = not (os.environ.get("GH_TOKEN") or os.environ.get("GITHUB_TOKEN"))   # no gh (or not logged in): HTTPS
     req = urllib.request.Request("https://api.github.com/" + path, headers={
         "Accept": "application/vnd.github+json", "User-Agent": "claude-desk-buddy"})
     token = os.environ.get("GH_TOKEN") or os.environ.get("GITHUB_TOKEN")

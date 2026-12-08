@@ -27,7 +27,8 @@ def clean_track(title, artist, video=True):
     """Tidy what browsers report for videos: "Kino - Topic" channels, "Artist - Song (Official Video)" titles
     (there the uploader is often just a channel, so the artist in the title wins). video=False: a music app
     (Spotify), whose artist is real and whose " - " is part of the title ("Song - Remastered")."""
-    artist = re.sub(r"\s+-\s+Topic$", "", (artist or "").strip())
+    title, artist = " ".join((title or "").split()), " ".join((artist or "").split())     # (one line each)
+    artist = re.sub(r"\s+-\s+Topic$", "", artist)
     title = re.sub(r"\s*[(\[][^)\]]*(official|video|audio|lyric|remaster|visuali[sz]er|\bhd\b|4k|quality|tracklist)[^)\]]*[)\]]",
                    "", (title or "").strip(), flags=re.I).strip()
     if " - " in title and (video or not artist):

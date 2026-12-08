@@ -169,7 +169,7 @@ def render_base(view):
         if proj:                                    # a tick where the pace so far lands by the reset (red: you'd hit it)
             tx = min(x1, x0 + (x1 - x0) * proj // 100)
             d.rectangle([tx - 1, y - 9, tx, y + 9], fill=RED if proj >= 100 else CREAM)
-        d.text((192, y), f"{p}%", fill=CREAM, font=font(17), anchor="rm")
+        d.text((192, y), f"{p}%", fill=CREAM, font=font(17 if p < 100 else 15), anchor="rm")   # ("100%" is wider)
         if left:
             d.text((234, y), left, fill=SOFT, font=font(13, False), anchor="rm")
     return im

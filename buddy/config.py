@@ -35,11 +35,25 @@ BLUE = (60, 140, 255)
 FONT_DIR = ROOT / "fonts"
 
 
-def _write_json(path, obj):
+def _write_file(path, data):
+    """Replace a file in one go. Windows refuses while another process (the updater, another hook) has it open for
+    that instant, so try again briefly rather than lose the update."""
     path.parent.mkdir(parents=True, exist_ok=True)
     tmp = path.with_suffix(f".{os.getpid()}.tmp")
-    tmp.write_text(json.dumps(obj))
-    os.replace(tmp, path)
+    tmp.write_bytes(data)
+    for attempt in range(40):
+        try:
+            os.replace(tmp, path)
+            return
+        except PermissionError:
+            if attempt == 39:
+                tmp.unlink(missing_ok=True)
+                raise
+            time.sleep(0.01)
+
+
+def _write_json(path, obj):
+    _write_file(path, json.dumps(obj).encode("ascii"))
 
 
 def shorten(text, n):
@@ -57,10 +71,14 @@ def shorten(text, n):
 
 
 def _load(p):
-    try:
-        return json.loads(p.read_text())
-    except Exception:
-        return {}
+    for _ in range(5):
+        try:
+            return json.loads(p.read_text(encoding="utf-8-sig"))   # (a hand-edited "Niš", saved by Notepad)
+        except PermissionError:                                    # being replaced right now
+            time.sleep(0.01)
+        except Exception:
+            break
+    return {}
 
 
 # All local: what the computer's media controls report (Spotify, YouTube in a browser, …) and the names of

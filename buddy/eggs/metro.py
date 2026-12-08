@@ -78,7 +78,7 @@ def draw_ranger_vest(d, x, oy, y, top, bh, look, widen, s):
     """A tactical vest over the Ranger jacket: shoulder straps, three pouches with buckles, a belt."""
     vy0, vy1 = oy + (top + 5) * s, y + (top + bh) * s - 1
     for sx in (x + 3 * s, x + 10 * s):                           # shoulder straps
-        d.rectangle([sx, vy0, sx + 3, vy1 - 3], fill=STRAP)
+        d.rectangle([sx, vy0, sx + 3, max(vy0, vy1 - 3)], fill=STRAP)    # (flat out at a wall: no strap to see)
     for k, cx in enumerate((3.4, 6.2, 9.0)):                     # pouches
         px = x + int(cx * s)
         d.rectangle([px, vy0 + 3, px + int(1.8 * s), vy0 + 3 + int(1.4 * s)], fill=POUCH)

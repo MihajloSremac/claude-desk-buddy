@@ -7,13 +7,11 @@ import os
 import time
 from pathlib import Path
 
-import re
-
 from buddy.ci import ci_status, running_text
 from buddy.config import CONFIG, LAST_SEEN, STATE_DIR, STATUS, _load, _write_json, log
 from buddy.eggs import EGGS, egg_for_music
 from buddy.eggs.base import Egg
-from buddy.hooks import REACTION_SECS, REST_SECS, SESSIONS, STREAK, WEATHER_REACTION_SECS
+from buddy.hooks import REACTION_SECS, REST_SECS, SESSIONS, STREAK, WEATHER_REACTION_SECS, git_re
 from buddy.moments import break_due, christmas, dog_visit, rare_moment, season
 from buddy.outside import outside
 from buddy.uncommitted import PILE_SECS, age_text, pile_size, pile_text, uncommitted
@@ -28,9 +26,10 @@ def fmt_left(ts, now=None):
         return f"{m // 1440}d"
     if m >= 24 * 60:
         return f"{m // 1440}d{(m % 1440) // 60}h"
-    if m >= 60:
+    if m > 50:                                          # (51..59 rounded up would read "60m")
+        m = max(m, 60)
         return f"{m // 60}h{(m % 60) // 10 * 10:02d}"
-    return f"{max(10, (m + 9) // 10 * 10)}m" if m >= 10 else f"{m}m"
+    return f"{(m + 9) // 10 * 10}m" if m >= 10 else f"{m}m"
 
 
 PRIORITY = {"needs_you": 4, "working": 3, "thinking": 3, "compacting": 3, "done": 2, "idle": 1}
@@ -112,8 +111,14 @@ def load_sessions(now):
     out = []
     for f in SESSIONS.glob("*.json"):
         rec = _load(f)
-        if not rec or now - rec.get("ts", 0) > 12 * 3600:       # forgotten / crashed sessions
+        try:
+            ts = rec.get("ts", 0) if rec else f.stat().st_mtime   # (unreadable: maybe just being written)
+        except OSError:
+            continue
+        if now - ts > 12 * 3600:                                  # forgotten / crashed sessions
             f.unlink(missing_ok=True)
+            continue
+        if not rec:
             continue
         out.append(rec)
     return sorted(out, key=lambda r: r.get("started", 0))
@@ -291,7 +296,11 @@ def build_view(now=None, extra_reaction=None):
             tree = christmas(now, cfg.get("christmas", "western"))
             if tree:
                 view["tree"] = tree                               # a Christmas tree beside the nap
-    last_activity = max([r.get("ts", 0) for r in sessions] + [0])
+    try:                                        # a closed session counts too, or its picture's name would win forever
+        closed = float(LAST_SEEN.read_text())
+    except (OSError, ValueError):
+        closed = 0
+    last_activity = max([r.get("ts", 0) for r in sessions] + [closed])
     meta = {"quiet_for": now - last_activity, "open_sessions": len(sessions), "last_activity": last_activity,
             "napping_for": nap,
             "five_reset": raw_five.get("resets_at"), "five_pct": p5}
@@ -333,7 +342,7 @@ def prop_for(tool):
 
 
 _stats_cache = [0.0, None]
-COMMIT_RE = re.compile(r"\bgit\b[^|;&]*?\bcommit\b")
+COMMIT_RE = git_re("commit")
 
 
 def today_numbers():
