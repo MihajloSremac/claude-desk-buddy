@@ -17,6 +17,7 @@ from buddy.view import NIGHT_GRACE, build_view, is_night
 
 CONTINUE_EVERY = 15             # seconds between updates that keep the same animation (each upload freezes it)
 PULSE_AFTER, PULSE_EVERY = 120, 60      # waiting for you this long: flash the screen, again every minute
+PULSE_FOR = 30 * 60                     # ...for half an hour at most (you're not there)
 
 
 def pulse_level(normal):
@@ -37,7 +38,7 @@ def rolled_over(window, reset, pct, now):
 
 def wanted_brightness(normal, meta, view, now=None):
     """Full brightness while anything happens; dim after 30 quiet minutes; dark at night 3 min into a nap."""
-    if view["state"] not in ("idle", "limited"):
+    if view["state"] not in ("idle", "limited") or view.get("fireworks"):
         return normal
     now = now or time.time()
     # how long it has visibly been napping: since it fell asleep, or since the updater started (e.g. at login)
@@ -205,6 +206,7 @@ def daemon():
                         cur_brt = brt
                     # Waiting on you for a while: three quick flashes now and then, to catch the corner of your eye.
                     if (view["state"] == "needs_you" and meta.get("waiting_for", 0) >= PULSE_AFTER
+                            and meta.get("waiting_for", 0) < PULSE_FOR
                             and now - last_pulse >= PULSE_EVERY and not pc["away"]
                             and _load(CONFIG).get("pulse", True) is not False):
                         last_pulse, hi = now, pulse_level(normal_brt)

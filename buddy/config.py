@@ -16,6 +16,9 @@ DEVICE_FILE = STATE_DIR / "device_ip"
 BRIGHTNESS_FILE = STATE_DIR / "normal_brightness"
 DISABLED_FILE = STATE_DIR / "disabled"
 LAST_SEEN = STATE_DIR / "last_seen"         # when the last session ended
+SESSIONS = STATE_DIR / "sessions"           # one file per Claude Code session (hooks.py)
+AGENTS = STATE_DIR / "agents"               # one per sub-agent at work: <session>~<agent>.json
+SESSION_STATUS = STATE_DIR / "status"       # each session's own status line (its model, its context)
 LOG_FILE = STATE_DIR / "daemon.log"
 CONFIG = Path(os.environ.get("CLAUDE_CONFIG_DIR", Path.home() / ".claude")) / "claude-screen.json"  # written by install.py
 PORT = int(os.environ.get("CLAUDE_SCREEN_PORT", "47811"))  # localhost-only: "is the updater already running?"
@@ -50,6 +53,11 @@ def _write_file(path, data):
                 tmp.unlink(missing_ok=True)
                 raise
             time.sleep(0.01)
+
+
+def safe_name(s, fallback="default"):
+    """A session or agent id as a file name."""
+    return "".join(c for c in (s or fallback) if c.isalnum() or c in "-_")[:64] or fallback
 
 
 def _write_json(path, obj):

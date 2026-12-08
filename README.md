@@ -50,7 +50,7 @@ before they happen on your desk.
 The limits come from Claude Code itself, so they're account-wide and include your other devices. They're as
 fresh as your last Claude Code session: after a break, each window shows 0% once its reset time has passed.
 Session dots appear when more than one session is open, and a session that's waiting on you takes over the
-screen, even if you're working in another one.
+screen, even if you're working in another one. The model and the context strip are those of the session on screen.
 
 ### At work
 
@@ -190,14 +190,29 @@ shape against it for a moment, and the bolt strikes wherever there's open sky:
 
 <p align="center"><img src="docs/hats.png" width="560" alt="The mascot in a Santa hat, a New Year hat, a birthday hat and a pumpkin, plus a yawning and a tired mascot"></p>
 
-A Santa hat from 1 to 26 December, a party hat on 31 December and 1 January, a pumpkin from 24 to 31 October,
-and a birthday hat on yours (see [Make it yours](#make-it-yours)).
+A Santa hat from 1 to 26 December, a party hat on 31 December and 1 January (and on 13 and 14 January with Orthodox
+dates), a pumpkin from 24 to 31 October, and a birthday hat on yours (see [Make it yours](#make-it-yours)).
 
 <p align="center"><img src="docs/christmas.gif" width="240" alt="The mascot napping beside a little Christmas tree with blinking lights and presents under it, in the snow"></p>
 
 Around Christmas a little tree stands beside the nap, its lights blinking in time with its breathing, with
 presents under it on Christmas Eve and Christmas Day. Western or Orthodox dates, your pick (`christmas` in
 [Make it yours](#make-it-yours)).
+
+<table>
+  <tr>
+    <td align="center" width="50%"><img src="docs/fireworks.gif" width="240"><br><sub>The first half hour of the year</sub></td>
+    <td align="center" width="50%"><img src="docs/slava.gif" width="240"><br><sub>Your slava: the kolač and the candle</sub></td>
+  </tr>
+</table>
+
+**New Year** brings fireworks over the nap for the first half hour of 1 January, and the screen stays lit for
+them even though it's the middle of the night. At work at midnight, it's a party instead. With Orthodox dates
+the Serbian New Year, on 14 January, gets them too ("Srećna Nova godina!"). On **your slava** the slavski kolač
+stands beside the nap with the slava candle burning behind it ("Srećna slava!"; set the date as `slava`).
+
+There's room for one thing beside the nap, so on a busy day the kolač comes first, then the pile of unpushed
+papers, the tree and the snowman. Your dog curls up on the other side.
 
 ### Now and then
 
@@ -260,11 +275,13 @@ fireflies on summer evenings. (Rain, snow and wind take over when they come.)
   so after looking away you can still see what it's been up to.
 - **Long commands** (builds, installs, test runs) count up after 30 seconds ("running 2m"), so you can
   tell busy from stuck.
-- **Sub-agents** each get a small helper walking along in the back row, up to four.
+- **Sub-agents** each get a small helper walking along in the back row, up to four, for as long as they work.
+  Background agents keep theirs after Claude's turn ends, and the headline follows what the latest one is doing.
 - **Compacting** a long conversation gets its own scene: the mascot sweeps up with a little broom.
 - **After 23:00** the mascot works with a cup of coffee instead of its usual tool.
 - **Waiting on you** covers permission prompts, questions and plan reviews. After a minute it counts
   up ("waiting 4m"), so you can tell a fresh question from one that's been sitting there.
+- **Pressing Esc** ends the turn on the screen too ("Stopped"), instead of leaving it working.
 - **Done** gets a happy hop, how long the turn took ("Done in 6m 12s") and a few words on what was
   done, taken from Claude's final message.
 - **Reactions** pop up for a few seconds: confetti for a commit, a push, or a pull request opened or
@@ -289,7 +306,7 @@ fireflies on summer evenings. (Rain, snow and wind take over when they come.)
   for three minutes (long enough to see the clock), then goes dark. After a reboot both count from when the
   updater started. It wakes as soon as Claude starts working, and stays lit while music plays or a game runs.
 - **Still waiting on you** after 2 minutes, the screen flashes brighter three times, once a minute, until you
-  answer: easier to catch from the corner of your eye. `"pulse": false` turns it off.
+  answer (for half an hour at most): easier to catch from the corner of your eye. `"pulse": false` turns it off.
 - **When the computer goes**, the screen goes dark with it, rather than staying frozen on the last picture: on
   shut down, restart, log off and sleep (it lights up again when the computer is back). A power cut or a crash
   gives no warning, so then it keeps its picture. Only the computer on the screen does this; turn it off with
@@ -440,6 +457,7 @@ the keys that are already there and add any of these:
 ```json
 {
   "birthday": "01-12",
+  "slava": "12-19",
   "weather": "Belgrade",
   "weather_units": "celsius",
   "egg_words": {"yakuza": ["Receive You", "For Faith"]},
@@ -454,6 +472,8 @@ the keys that are already there and add any of these:
 
 - **`birthday`** (`"MM-DD"`): a birthday hat, and a "Happy birthday!" while it naps. Re-running the
   installer leaves it alone.
+- **`slava`** (`"MM-DD"`): your family's slava, for the kolač and the candle. Like the birthday, it stays on
+  your computer.
 - **`weather`**: your town, or `"latitude, longitude"`, for the weather in the scene and under the napping
   clock. `weather_units` is optional (`"fahrenheit"` if you prefer). It comes from
   [Open-Meteo](https://open-meteo.com), free and without an account, checked every 30 minutes; only the town
@@ -467,7 +487,8 @@ the keys that are already there and add any of these:
   minutes, the evening recap, following CI after a push, or the pile of unpushed work.
 - **`christmas`**: when the Christmas tree stands beside the nap. `"western"` (the default): 18 December to
   1 January, presents under it on the 24th and 25th. `"orthodox"`: 1 to 14 January, from the New Year's tree to
-  the Orthodox New Year, presents on Badnje veče and Božić (6 and 7 January). `false`: no tree.
+  the Orthodox New Year, presents on Badnje veče and Božić (6 and 7 January), and New Year's fireworks on the
+  14th as well as the 1st. `false`: no tree. `"fireworks": false` skips the fireworks.
 - **`pulse`** / **`off_with_pc`**: set to `false` to stop the screen flashing when Claude has waited on you
   for 2 minutes, or going dark when the computer shuts down or sleeps.
 
@@ -548,7 +569,7 @@ Claude Code ── hooks ─────────▶ ~/.cache/claude-screen/s
   through `claude_screen.py`, which saves a copy and then runs your previous status line unchanged,
   or prints a small default if you didn't have one.
 - **Hooks used:** `SessionStart`, `UserPromptSubmit`, `PreToolUse`, `PostToolUse`, `PostToolUseFailure`,
-  `PreCompact`, `Notification`, `Stop` and `SessionEnd`. After updating the project, run `install.py`
+  `SubagentStart`, `SubagentStop`, `PreCompact`, `Notification`, `Stop` and `SessionEnd`. After updating the project, run `install.py`
   again so new ones get registered.
 - **The updater** redraws only when something changes and uploads the GIF: 40 to 80 KB at work, up to
   about 250 KB in rain or snow (350 KB for an easter egg in bad weather). The screen loops the animation on its own, so it stays smooth without any network traffic. The napping

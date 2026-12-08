@@ -5,10 +5,10 @@ import math
 
 from buddy.config import H, W
 from buddy.eggs import EGGS
-from buddy.render.canvas import SCENE_Y
+from buddy.render.canvas import GROUND, SCENE_Y
 from buddy.render.frame import drawing
 from buddy.render.header import render_base
-from buddy.render.moments import draw_shooting_star, draw_ufo, season_layer
+from buddy.render.moments import draw_fireworks, draw_shooting_star, draw_ufo, season_layer
 from buddy.render.scenes import scene_frames
 from buddy.render.sky import draw_bolt, flash_scene, flashing, weather_layer
 from buddy.weather import busy_sky
@@ -71,6 +71,12 @@ def render_gif(view, correct=True, start_ms=0):
     # needs the room, and so do the recap's numbers: there it wears its outfit only)
     egg = EGGS.get(view.get("egg") or "") if view["state"] not in ("idle", "recap") and not view.get("napping") else None
     over = view["state"] == "idle" and view.get("egg") in EGGS      # its scene has its own sky: weather goes on top
+    fireworks = view.get("fireworks") and not over                   # New Year: all over the sky, behind the clock
+    if fireworks:
+        from PIL import ImageChops
+        band = base.crop((0, SCENE_Y, W, GROUND))                    # the clock and the date stay in front of them
+        text = ImageChops.difference(band, Image.new("RGB", band.size, base.getpixel((W // 2, GROUND - 4))))
+        text_mask = text.convert("L").point(lambda v: 255 if v else 0)
     rgb, frame_ms = [], sum(dur for _, _, dur in plan) / len(plan)
     for n, (b, draw_fn, dur) in enumerate(plan):
         drawing.index, drawing.length, drawing.head = n, len(plan), None
@@ -79,6 +85,9 @@ def render_gif(view, correct=True, start_ms=0):
             egg.backdrop(ImageDraw.Draw(fr), view, n)
         if sky and not over:
             weather_layer(fr, view, sky, n, len(plan), front=False)
+        if fireworks:
+            draw_fireworks(ImageDraw.Draw(fr), n, len(plan), (24, SCENE_Y + 12, W - 24, SCENE_Y + 34))
+            fr.paste(b.crop((0, SCENE_Y, W, GROUND)), (0, SCENE_Y), text_mask)
         if egg:
             egg.overlay(ImageDraw.Draw(fr), view, n, len(plan))
         draw_fn(ImageDraw.Draw(fr))

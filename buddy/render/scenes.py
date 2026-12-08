@@ -13,7 +13,8 @@ from buddy.render.mascot import PROP_COLORS, draw_mascot, draw_prop, prop_rows
 from buddy.render.moments import bird_on_head, draw_backpack, draw_shooting_star, draw_ufo, head_top
 from buddy.render.scenery import (
     BUG_COLORS, BUG_LEGS, BUG_SPRITE, DUST_FADE, DUST_SPECKS, draw_calendar, draw_confetti, draw_hourglass,
-    draw_blanket, draw_mug, draw_paper_pile, draw_tree, draw_tumbleweed, draw_wall, hop_squish, make_confetti, walk_plan,
+    draw_blanket, draw_kolac, draw_mug, draw_paper_pile, draw_tree, draw_tumbleweed, draw_wall, hop_squish, make_confetti,
+    nap_corner, walk_plan,
 )
 from buddy.render.sky import RAIN_C, SCARE, SNOW_C, SPLASH, draw_breath, draw_umbrella, puddle_spans
 from buddy.weather import RAINY, busy_sky
@@ -559,7 +560,7 @@ def listening(st):
     view, mascot, base_y, mx_c, ground = st.view, st.mascot, st.base_y, st.mx_c, st.ground
     frames = []
     ix = 130 if view.get("clock") else mx_c
-    busy = busy_sky(view.get("sky")) or bool(view.get("season"))
+    busy = busy_sky(view.get("sky")) or bool(view.get("season") or view.get("fireworks"))
     n_m, dur = (96, 100) if busy else (32, 125)
     for i in range(n_m):
         def f(d, i=i):
@@ -584,8 +585,10 @@ def napping(st):
     if lim and view.get("clock"):
         ix -= 4                                             # room for the wall on the right
     wx0 = ix + 14 * S + 2
-    busy = busy_sky(view.get("sky")) or bool(view.get("season"))     # (falling leaves change every frame too)
+    busy = busy_sky(view.get("sky")) or bool(view.get("season") or view.get("fireworks"))   # (leaves change every frame too)
     moment, dog = view.get("moment"), view.get("dog")
+    corner = nap_corner(view)                               # the one thing in the corner on its right
+    dog_x = 198 if corner == "dog" else 92 if view.get("clock") else 30      # (lost the corner: curls up on its left)
     # Rain etc. changes every pixel, so that loop is shorter (~10 s instead of a minute) but plays at 10 fps
     # so the rain looks like rain; the mascot itself keeps its sleepy pace (`slow` frames per step).
     n_nap, slow = (96, 2) if busy else (240, 1)
@@ -609,19 +612,23 @@ def napping(st):
                 draw_wall(d, wx0, wx0 + 22, 30)
                 draw_hourglass(d, wx0 + 11, GROUND - 30, i / n_nap)
             breathe = 1 if (i // (6 * slow)) % 2 else 0
-            if view.get("tree") and not lim:                  # a Christmas tree, its lights in time with its breath
+            if corner == "tree":                              # a Christmas tree, its lights in time with its breath
                 draw_tree(d, 218, GROUND, i // (6 * slow), presents=view["tree"] == "presents")
+            elif corner == "slava":                           # the kolač, the candle burning
+                draw_kolac(d, 214, GROUND, i // slow)
             if stretch:
                 mascot(d, ix, base_y - 2, sit=True, arms="up", yawn=True)
             else:
                 mascot(d, ix, base_y + breathe, sit=True, eyes="peek" if peek else "closed", look=look)
             if view.get("weekend") and not lim:              # a lazy weekend morning: blanket, coffee
                 draw_blanket(d, ix, base_y + (0 if stretch else breathe))
-                draw_mug(d, ix - 13, GROUND, breathe)
-            if view.get("pile") and not lim:                  # uncommitted work, piling up beside it
+                if dog_x == 198 or not dog:                   # (the dog curled up on that side has the spot)
+                    draw_mug(d, ix - 13, GROUND, breathe)
+            if corner == "pile":                              # uncommitted work, piling up beside it
                 draw_paper_pile(d, 216, view["pile"], i)
             if dog and not lim:                               # curled up beside it, head towards it
-                draw_dog(d, 198, GROUND, dog, "curl", -1, breathe=breathe, wag=i if peek or stretch else 0)
+                draw_dog(d, dog_x, GROUND, dog, "curl", -1 if dog_x == 198 else 1, breathe=breathe,
+                         wag=i if peek or stretch else 0)
             if peek or stretch or (drawing.flash is not None and 0 <= i - drawing.flash < len(SCARE)):
                 return                                      # no z's while peeking, stretching or startled
             for k in range(3):

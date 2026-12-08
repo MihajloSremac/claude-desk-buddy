@@ -6,7 +6,7 @@ import shutil
 import subprocess
 import sys
 
-from buddy.config import CONFIG, STATUS, _load, _write_file
+from buddy.config import CONFIG, SESSION_STATUS, STATUS, _load, _write_file, safe_name
 
 
 def keep_limits(data, before):
@@ -28,8 +28,11 @@ def statusline():
     """Save the status line JSON for the screen, then hand it to the user's own status line (if any)."""
     data = sys.stdin.buffer.read()
     try:
-        _write_file(STATUS, keep_limits(data, _load(STATUS)))
-    except OSError:
+        _write_file(STATUS, keep_limits(data, _load(STATUS)))      # the limits: the account's, shared
+        sid = json.loads(data).get("session_id")
+        if sid:                                                     # the model and context: this session's own
+            _write_file(SESSION_STATUS / f"{safe_name(sid)}.json", data)
+    except (OSError, ValueError, AttributeError):
         pass
     nxt = _load(CONFIG).get("statusline_next")
     if nxt:

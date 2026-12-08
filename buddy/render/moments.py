@@ -19,6 +19,45 @@ BEAM = (96, 118, 70)
 LEAF_C = ((214, 122, 40), (190, 70, 36), (226, 168, 52))
 PETAL_C = ((246, 176, 196), (250, 214, 224))
 FIREFLY, FIREFLY_GLOW = (240, 255, 150), (150, 185, 60)
+FIREWORK_C = ((255, 70, 70), (255, 214, 60), (90, 170, 255), (110, 235, 120), (240, 110, 255), (255, 150, 40))
+ROCKET, RISE, BURST = (255, 228, 170), 6, 16                 # a rocket climbs for RISE frames, bursts for BURST
+
+
+def draw_fireworks(d, n, L, area):
+    """New Year's fireworks: rockets climb from the ground and burst into rings of sparks that spread, droop and fade,
+    one after another in their own colours. area: (x0, y0, x1, y1) where they burst. Loops seamlessly."""
+    rnd = random.Random(2027)
+    x0, y0, x1, y1 = area
+    count = max(3, L // 16)
+    for b in range(count):
+        start = b * L // count + rnd.randrange(max(1, L // count // 3))
+        cx, cy = rnd.randrange(x0, x1), rnd.randrange(y0, y1)
+        col, sparks, size = FIREWORK_C[b % len(FIREWORK_C)], rnd.choice((12, 14, 16)), rnd.choice((18, 22, 26))
+        turn = rnd.random()
+        t = (n - start) % L
+        if t < RISE:                                            # the rocket, its trail behind it
+            ry = int(GROUND - (GROUND - cy) * (t + 1) / RISE)
+            d.rectangle([cx, ry, cx + 1, ry + 2], fill=ROCKET)
+            d.rectangle([cx, ry + 4, cx + 1, ry + 5], fill=mix(ROCKET, (20, 20, 19), 0.6))
+            continue
+        k = t - RISE
+        if k >= BURST:
+            continue
+        a = k / BURST
+        r = size * (1 - (1 - a) ** 2.2)                         # fast out, then slowing
+        c = mix(col, (20, 20, 19), max(0.0, a - 0.35) / 0.65)   # fading towards the night
+        if k < 2:                                               # the bang
+            d.rectangle([cx - 2, cy - 2, cx + 2, cy + 2], fill=(255, 250, 230))
+        inner = mix(c, (255, 250, 230), 0.45)                   # a second, lighter ring inside the first
+        for ring, rr, n_s, colour in ((0, r, sparks, c), (1, r * 0.55, sparks // 2, inner)):
+            for s in range(n_s):
+                ang = 2 * math.pi * (s + turn + ring * 0.5) / n_s
+                px, py = cx + rr * math.cos(ang), cy + rr * math.sin(ang) + 9 * a * a      # (they droop as they fall)
+                sz = 2 if a < 0.75 else 1
+                d.rectangle([int(px), int(py), int(px) + sz - 1, int(py) + sz - 1], fill=colour)
+                if ring == 0 and 0.1 < a < 0.7:                 # a short tail behind each spark
+                    tx, ty = cx + rr * 0.8 * math.cos(ang), cy + rr * 0.8 * math.sin(ang) + 9 * a * a * 0.8
+                    d.rectangle([int(tx), int(ty), int(tx) + 1, int(ty)], fill=mix(c, (20, 20, 19), 0.45))
 
 
 def draw_bird(d, x, y, pose="sit", facing=1, p=2):

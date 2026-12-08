@@ -58,7 +58,7 @@ outside.py (music playing, games running) ─ eggs/ ────────┤
 | `outside.py` | `outside()`: polls media controls (`_media_windows` winrt / `_media_linux` playerctl) and `running_game()` |
 | `ci.py` | after a push: `watch_push` (hook, no network) → `ci_status` (updater, polls GitHub via `gh` or HTTPS) |
 | `uncommitted.py` | work not on the remote (unpushed commits, uncommitted files) in the session's `cwd` → `view["pile"]` |
-| `moments.py` | now and then, from the clock alone: `rare_moment` (bird/ufo/star), `dog_visit`, `break_due`, `season` |
+| `moments.py` | now and then, from the clock alone: `rare_moment` (bird/ufo/star), `dog_visit`, `break_due`, `season`, `christmas`, `new_year`, `slava` |
 | `eggs/` | one file per easter egg + `base.py` (the `Egg` hooks) + `__init__.py` (the registry, `egg_for_music`...) |
 | `render/canvas.py` | geometry (`S`, `GROUND`, `SCENE_Y`), `pixel_sprite`, `spark`, `draw_shadow` |
 | `render/mascot.py` | `draw_mascot()`, `HATS`, `Outfit` / `OUTFITS`, props (`PROPS`, `prop_rows`, `draw_prop`) |
@@ -133,6 +133,12 @@ lights the scene up, no umbrella); `own_sky(sky)` can swap the weather for its o
 - Text and files: Windows' default code page is not UTF-8. Hooks read stdin as bytes and decode UTF-8; pass
   `encoding="utf-8"` to subprocesses. Write shared files with `_write_file` / `_write_json` only (they retry:
   Windows refuses to replace a file another process is reading, and the update would be lost).
+- Sub-agents: `SubagentStart` writes `agents/<session>~<agent>.json`, the agent's tool calls update it (not the
+  session's file: agents run in parallel and the turn may be over), `SubagentStop` deletes it; 20 quiet minutes
+  and the updater drops it. `effective()` shows the latest agent's news while any are alive, helpers =
+  live agents. Without those hooks registered it falls back to the session's own count. Esc runs no hook:
+  `interrupted()` reads the transcript's tail for "[Request interrupted". The status line also saves
+  `status/<session>.json`: the model and context come from the session on screen, the limits from `status.json`.
 - "Needs you" ends on the `PostToolUse` of the tool it was about (`waiting_on`). Claude Code has no "approved"
   event, so an approved long command keeps showing it until the command finishes.
 - Hooks must never fail loudly or block: `hook()` swallows all errors, and `claude_screen.py` exits quietly for
@@ -157,7 +163,11 @@ lights the scene up, no umbrella); `own_sky(sky)` can swap the weather for its o
   so older views render unchanged. `view["pile"]` (1-3, `uncommitted.py`: git asked every 2 min, after 2 h of
   unpushed work) draws `draw_paper_pile` in working / thinking / done / napping.
 - Christmas: `christmas()` (moments.py) → `view["tree"]` (`tree` / `presents`) while napping, `draw_tree` beside it;
-  dates per `"christmas"`: `western` (default), `orthodox`, `false`.
+  dates per `"christmas"`: `western` (default), `orthodox`, `false`. `new_year()` → `view["fireworks"]` for the first
+  30 min of 1 Jan (and 14 Jan if orthodox): `draw_fireworks` behind the clock, the screen kept lit; at work, a
+  party reaction. `"slava": "MM-DD"` (personal, never in the repo) → `view["slava"]`, `draw_kolac`.
+- The corner right of the nap holds one thing: `nap_corner()` (slava > pile > tree > snowman > dog). A dog that
+  loses it curls up on the left (x 92), and on weekends that drops the mug. Use it for anything new there.
 - Hats: `occasion()` picks santa / newyear / pumpkin / birthday; the birthday is `"birthday": "MM-DD"` in
   `~/.claude/claude-screen.json` (personal, never in the repo). Same file: `"weather": "<town>"` (Open-Meteo).
 - Weather: `weather()` fetches Open-Meteo every 30 min (all states) and keeps `wet`, `last_rain`,

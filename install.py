@@ -36,6 +36,8 @@ EVENTS = {                       # event -> matcher (None = no matcher)
     # reactions, counting finished sub-agents, and ending "needs you" once a question or approval is answered
     "PostToolUse": "Bash|Agent|Task|AskUserQuestion|ExitPlanMode|Edit|MultiEdit|Write|NotebookEdit|WebFetch|WebSearch|mcp__.*",
     "PostToolUseFailure": "Bash|Agent|Task|AskUserQuestion|ExitPlanMode|Edit|MultiEdit|Write|NotebookEdit|WebFetch|WebSearch|mcp__.*",
+    "SubagentStart": None,           # sub-agents, background ones included: helpers for as long as they work
+    "SubagentStop": None,
     "PreCompact": None,              # "tidying up memory"
     "Notification": None,
     "Stop": None,

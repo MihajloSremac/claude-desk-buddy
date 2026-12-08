@@ -5,6 +5,7 @@ so the view (and the picture on the screen) only changes when one starts or ends
 - your dogs: one of them keeps it company for a while (`"dogs"` in the settings file)
 - the break nudge: every 30 minutes of nonstop work it stretches and holds up a glass of water
 - the season: autumn leaves, spring blossoms, fireflies on summer evenings
+- the days: the Christmas tree, New Year's fireworks, your slava
 """
 
 import random
@@ -78,6 +79,33 @@ def christmas(now, style="western"):
     if not up:
         return ""
     return "presents" if p0 <= md <= p1 else "tree"
+
+
+NEW_YEAR_SECS = 30 * 60                     # fireworks for the first half hour of the year
+
+
+def new_year(now, style="western"):
+    """'western' in the first half hour of 1 January; 'orthodox' in that of 14 January, the Serbian New Year (with
+    "christmas": "orthodox"); else ''."""
+    lt = time.localtime(now)
+    if lt.tm_hour != 0 or lt.tm_min * 60 + lt.tm_sec >= NEW_YEAR_SECS:
+        return ""
+    if (lt.tm_mon, lt.tm_mday) == (1, 1):
+        return "western"
+    return "orthodox" if (lt.tm_mon, lt.tm_mday) == (1, 14) and style == "orthodox" else ""
+
+
+def new_year_greeting(kind, year):
+    """(headline, detail) for the fireworks."""
+    if kind == "orthodox":
+        return "Srećna Nova godina!", f"Serbian New Year · {year}"
+    return "Happy New Year!", f"Welcome, {year}"
+
+
+def slava(now, day):
+    """Is today your family's slava? ("slava": "MM-DD" in claude-screen.json: personal, never in the repo.)"""
+    lt = time.localtime(now)
+    return bool(day) and f"{lt.tm_mon:02d}-{lt.tm_mday:02d}" == str(day).strip()
 
 
 def season(now, sky=None):

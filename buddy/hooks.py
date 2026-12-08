@@ -10,7 +10,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
-from buddy.config import LAST_SEEN, STATE_DIR, _load, _write_json, shorten
+from buddy.config import AGENTS, LAST_SEEN, SESSION_STATUS, SESSIONS, STATE_DIR, _load, _write_json, safe_name, shorten
 from buddy.process import ensure_daemon
 
 
@@ -51,14 +51,48 @@ def describe_tool(name, inp):
     return "working", "Using " + name, ""
 
 
-SESSIONS = STATE_DIR / "sessions"
 REACTION_SECS = 8
 WEATHER_REACTION_SECS = 30              # "It's raining!" stays a little longer
 
 
 def _session_path(sid):
-    safe = "".join(c for c in (sid or "default") if c.isalnum() or c in "-_")[:64] or "default"
-    return SESSIONS / f"{safe}.json"
+    return SESSIONS / f"{safe_name(sid)}.json"
+
+
+def _agent_path(session_path, agent_id):
+    """A sub-agent's own file. Agents run side by side, so each writes its own: one shared file would lose updates."""
+    return AGENTS / f"{session_path.stem}~{safe_name(agent_id, 'agent')}.json"
+
+
+def _agent_event(kind, ev, path, now):
+    """SubagentStart / SubagentStop, and a sub-agent's own tool calls. True if handled here (the session's own
+    state is left alone: background agents carry on after Claude's turn has ended)."""
+    agent = ev.get("agent_id")
+    if not agent:
+        return False
+    f = _agent_path(path, agent)
+    if kind == "SubagentStart":
+        _write_json(f, {"type": ev.get("agent_type", ""), "headline": "", "detail": "", "tool": "", "since": now})
+        return True
+    if kind == "SubagentStop":
+        f.unlink(missing_ok=True)
+        return True
+    if not f.exists():                  # (SubagentStart isn't registered yet: the session's file it is, as before)
+        return False
+    if kind == "PreToolUse":
+        state, head, detail = describe_tool(ev.get("tool_name", ""), ev.get("tool_input"))
+        if state == "working":
+            rec = _load(f)
+            rec.update(headline=head, detail=detail, tool=ev.get("tool_name", ""), ts=now)
+            _write_json(f, rec)
+            return True
+        return False                    # (something for you: that's the session's business)
+    if kind in ("PostToolUse", "PostToolUseFailure"):
+        try:
+            os.utime(f)                 # still at it
+        except OSError:
+            pass
+    return False
 
 
 def git_re(verbs):
@@ -202,6 +236,16 @@ def done_summary(ev):
     return shorten(out[:1].upper() + out[1:], 34)
 
 
+def newest_agent_tool(session_path, since):
+    """The tool a sub-agent of this session started after `since` (the latest one), or ''."""
+    best, tool = since, ""
+    for f in AGENTS.glob(f"{session_path.stem}~*.json"):
+        rec = _load(f)
+        if rec.get("ts", 0) > best and rec.get("tool"):
+            best, tool = rec["ts"], rec["tool"]
+    return tool
+
+
 def hook():
     try:
         ev = json.loads(sys.stdin.buffer.read().decode("utf-8", "replace"))    # (not the console's code page)
@@ -213,19 +257,29 @@ def hook():
     path = _session_path(ev.get("session_id"))
     if kind == "SessionEnd":
         path.unlink(missing_ok=True)
+        (SESSION_STATUS / path.name).unlink(missing_ok=True)
+        for f in AGENTS.glob(f"{path.stem}~*.json"):
+            f.unlink(missing_ok=True)
         STATE_DIR.mkdir(parents=True, exist_ok=True)
         LAST_SEEN.write_text(str(time.time()))
         return
-    rec = _load(path)
     now = time.time()
-    if kind != "Notification":          # waiting on you isn't work
+    if kind not in ("Notification", "SubagentStop"):      # waiting on you isn't work
         _touch_streak(now)
+    if _agent_event(kind, ev, path, now):
+        return
+    if kind in ("SubagentStart", "SubagentStop"):
+        return
+    rec = _load(path)
     if kind in ("PostToolUse", "PostToolUseFailure"):
         tool, failed = ev.get("tool_name", ""), kind == "PostToolUseFailure"
         before = json.dumps(rec)
         if rec.get("state") == "needs_you" and tool == rec.get("waiting_on"):     # you answered: back to work
-            rec.update({"state": "thinking", "headline": "Thinking…", "detail": "", "tool": "", "ts": now})
-            rec.pop("waiting_on", None)
+            back = rec.pop("before", None) if rec.get("waiting_agent") else None   # (a sub-agent's question)
+            rec.update(back or {"state": "thinking", "headline": "Thinking…", "detail": "", "tool": "", "ts": now})
+            rec["ts"] = now
+            for k in ("waiting_on", "waiting_agent", "before"):
+                rec.pop(k, None)
         if tool in ("Agent", "Task"):                       # a sub-agent finished
             rec["agents"] = max(0, rec.get("agents", 0) - 1)
         elif tool == "Bash":
@@ -280,9 +334,20 @@ def hook():
     else:
         return
     if state == "needs_you":                       # which tool it's about, to tell when you've answered
-        rec["waiting_on"] = ev.get("tool_name", "") if kind == "PreToolUse" else rec.get("tool") or rec.get("waiting_on", "")
+        if rec.get("state") != "needs_you":
+            rec["before"] = {k: rec.get(k) for k in ("state", "headline", "detail", "tool")}
+        agent = newest_agent_tool(path, rec.get("ts", 0))
+        if kind == "PreToolUse":
+            rec["waiting_on"], rec["waiting_agent"] = ev.get("tool_name", ""), bool(ev.get("agent_id"))
+        elif agent:                                # asked on behalf of a sub-agent at work
+            rec["waiting_on"], rec["waiting_agent"] = agent, True
+        else:
+            rec["waiting_on"] = rec.get("tool") or rec.get("waiting_on", "")
     else:
-        rec.pop("waiting_on", None)
+        for k in ("waiting_on", "waiting_agent", "before"):
+            rec.pop(k, None)
+    if ev.get("transcript_path"):
+        rec["transcript"] = ev["transcript_path"]      # (where the updater sees you pressing Esc)
     cwd = ev.get("cwd") or ""
     rec.update({"state": state, "headline": head, "detail": detail, "project": os.path.basename(cwd.rstrip("/")),
                 "cwd": cwd,

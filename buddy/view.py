@@ -8,11 +8,12 @@ import time
 from pathlib import Path
 
 from buddy.ci import ci_status, running_text
-from buddy.config import CONFIG, LAST_SEEN, STATE_DIR, STATUS, _load, _write_json, log
+from buddy.config import (AGENTS, CONFIG, LAST_SEEN, SESSION_STATUS, SESSIONS, STATE_DIR, STATUS, _load, _write_json,
+                           log)
 from buddy.eggs import EGGS, egg_for_music
 from buddy.eggs.base import Egg
-from buddy.hooks import REACTION_SECS, REST_SECS, SESSIONS, STREAK, WEATHER_REACTION_SECS, git_re
-from buddy.moments import break_due, christmas, dog_visit, rare_moment, season
+from buddy.hooks import REACTION_SECS, REST_SECS, STREAK, WEATHER_REACTION_SECS, git_re
+from buddy.moments import break_due, christmas, dog_visit, new_year, new_year_greeting, rare_moment, season, slava
 from buddy.outside import outside
 from buddy.uncommitted import PILE_SECS, age_text, pile_size, pile_text, uncommitted
 from buddy.weather import RAINY, WEATHER_FILE, sky_for, weather
@@ -43,9 +44,24 @@ def since(ts):
 
 
 def effective(rec, now):
-    """Apply time-based transitions to one session record → (state, headline, detail)."""
+    """Apply time-based transitions to one session record → (state, headline, detail). Also notes on the record
+    (a copy, read fresh each time) the tool to show, "_tool", and the time of its last news, "ts"."""
     state = rec.get("state", "idle")
     head, detail = rec.get("headline", "Waiting for Claude"), rec.get("detail", "")
+    rec["_tool"] = rec.get("tool", "")
+    if state in ("working", "thinking", "compacting", "needs_you"):
+        stopped = interrupted(rec.get("transcript"), rec.get("ts", 0))
+        if stopped:                                             # you pressed Esc: your turn
+            state, head, detail, rec["ts"], rec["_tool"] = "done", "Stopped", "Your turn", stopped, ""
+    agents = rec.get("_agents") or []
+    if agents and state != "needs_you":                         # sub-agents at work (background ones too)
+        a = agents[0]
+        if state not in ("working", "thinking", "compacting") or a.get("ts", 0) > rec.get("ts", 0):
+            state, rec["_tool"] = "working", a.get("tool") or "Agent"
+            head = a.get("headline") or ("Agents at work" if len(agents) > 1 else "An agent at work")
+            detail = a.get("detail") or a.get("type", "")
+            rec["ts"] = max(rec.get("ts", 0), a.get("ts", 0))
+            return state, head, detail
     age = now - rec.get("ts", 0)
     if state in ("working", "thinking", "compacting") and age > 600:   # session died mid-turn
         state, head, detail = "idle", "Napping " + since(rec.get("ts", now)), ""
@@ -83,13 +99,14 @@ def dark(state, nap, now):
     return state in ("idle", "limited") and is_night(now) and nap >= NIGHT_GRACE
 
 
-def occasion(now, birthday=""):
-    """'birthday', 'newyear', 'santa', 'pumpkin' or '' for today's date."""
+def occasion(now, birthday="", style="western"):
+    """'birthday', 'newyear', 'santa', 'pumpkin' or '' for today's date (style: "christmas" in the settings; the
+    Orthodox New Year gets the party hat too)."""
     lt = time.localtime(now)
     md = f"{lt.tm_mon:02d}-{lt.tm_mday:02d}"
     if birthday and md == birthday:
         return "birthday"
-    if md in ("12-31", "01-01"):
+    if md in ("12-31", "01-01") or (style == "orthodox" and md in ("01-13", "01-14")):
         return "newyear"
     if lt.tm_mon == 12 and lt.tm_mday <= 26:
         return "santa"
@@ -107,6 +124,77 @@ def tiredness(now):
     return 2 if worked >= 3 * 3600 else 1 if worked >= 2 * 3600 else 0
 
 
+AGENT_QUIET = 20 * 60                   # a sub-agent silent this long is gone (its SubagentStop went missing)
+
+
+def live_agents(sid, now):
+    """This session's sub-agents still at work, the latest news first."""
+    out = []
+    for f in AGENTS.glob(f"{sid}~*.json"):
+        try:
+            seen = f.stat().st_mtime
+        except OSError:
+            continue
+        if now - seen > AGENT_QUIET:
+            f.unlink(missing_ok=True)
+            continue
+        rec = _load(f)
+        out.append({**rec, "ts": rec.get("ts") or rec.get("since") or seen})
+    return sorted(out, key=lambda a: -a["ts"])
+
+
+_tails = {}
+
+
+def interrupted(path, since):
+    """When you pressed Esc to stop Claude, if that came after `since` (the session's last hook), else None. Claude
+    Code runs no hook for it, but the transcript says so: "[Request interrupted by user]"."""
+    if not path:
+        return None
+    try:
+        st = os.stat(path)
+    except OSError:
+        return None
+    key = (path, st.st_mtime_ns, st.st_size)
+    if key not in _tails:
+        if len(_tails) > 16:
+            _tails.clear()
+        _tails[key] = _last_interrupt(path, st.st_size)
+    t = _tails[key]
+    return t if t and t > since - 0.2 else None             # (a new prompt since then: not any more)
+
+
+def _last_interrupt(path, size):
+    """The time of the transcript's last message if that's you stopping Claude, else None."""
+    try:
+        with open(path, "rb") as fh:
+            fh.seek(max(0, size - 65536))
+            lines = fh.read().decode("utf-8", "ignore").splitlines()
+    except OSError:
+        return None
+    for line in reversed(lines[-60:]):
+        if '"user"' not in line and '"assistant"' not in line:
+            continue
+        try:
+            r = json.loads(line)
+        except ValueError:
+            continue
+        if r.get("type") not in ("user", "assistant") or r.get("isSidechain") or r.get("isMeta"):
+            continue
+        c = (r.get("message") or {}).get("content")
+        text = c if isinstance(c, str) else next((x.get("text", "") for x in c or [] if isinstance(x, dict)
+                                                  and x.get("type") == "text"), "")
+        if r["type"] != "user" or not str(text).startswith("[Request interrupted"):
+            return None
+        s = str(r.get("timestamp") or "")
+        try:
+            return calendar.timegm(time.strptime(s[:19], "%Y-%m-%dT%H:%M:%S")) + (
+                float(s[19:].rstrip("Z")) if s[19:20] == "." else 0)
+        except ValueError:
+            return None
+    return None
+
+
 def load_sessions(now):
     out = []
     for f in SESSIONS.glob("*.json"):
@@ -117,17 +205,25 @@ def load_sessions(now):
             continue
         if now - ts > 12 * 3600:                                  # forgotten / crashed sessions
             f.unlink(missing_ok=True)
+            (SESSION_STATUS / f.name).unlink(missing_ok=True)
             continue
         if not rec:
             continue
+        rec["_sid"], rec["_agents"] = f.stem, live_agents(f.stem, now)
         out.append(rec)
+    for f in SESSION_STATUS.glob("*.json"):                       # status lines of sessions long gone
+        try:
+            if now - f.stat().st_mtime > 12 * 3600:
+                f.unlink(missing_ok=True)
+        except OSError:
+            pass
     return sorted(out, key=lambda r: r.get("started", 0))
 
 
 def build_view(now=None, extra_reaction=None):
     """Returns (view, meta). `view` fully determines the picture; `meta` drives brightness."""
     now = now or time.time()
-    st = _load(STATUS)
+    st = _load(STATUS)                      # the latest status line: the limits (the account's)
     rl = st.get("rate_limits") or {}
 
     def pct(x):
@@ -145,8 +241,6 @@ def build_view(now=None, extra_reaction=None):
     five, week = current(raw_five), current(rl.get("seven_day") or {})
     bars = [("5h", pct(five), fmt_left(five["resets_at"], now) if five.get("resets_at") else ""),
             ("7d", pct(week), fmt_left(week["resets_at"], now) if week.get("resets_at") else "")]
-    ctx = pct(st.get("context_window"))
-
     sessions = load_sessions(now)
     eff = [(r, *effective(r, now)) for r in sessions]
     if eff:
@@ -159,6 +253,9 @@ def build_view(now=None, extra_reaction=None):
         rec, state, detail = {}, "idle", ""
     dots = [("you" if s == "needs_you" else "busy" if s in ("working", "thinking", "compacting") else "idle", r is rec)
             for r, s, _, _ in eff] if len(eff) > 1 else []
+    own = _load(SESSION_STATUS / f"{rec['_sid']}.json") if rec.get("_sid") else {}
+    src = own or st                         # the model and the context: the session on screen's own
+    ctx = pct(src.get("context_window"))
 
     cfg = _load(CONFIG)
     wx = weather(now, cfg)
@@ -170,6 +267,12 @@ def build_view(now=None, extra_reaction=None):
         if now - ts < WEATHER_REACTION_SECS and (not reaction or ts > reaction["ts"]):
             reaction = {"kind": kind, "text": text, "detail": "in " + str(cfg.get("weather", "")).split(",")[0],
                         "ts": ts, "secs": WEATHER_REACTION_SECS}
+    ny = new_year(now, cfg.get("christmas", "western")) if cfg.get("fireworks", True) is not False else ""
+    midnight = time.mktime(time.localtime(now)[:3] + (0, 0, 0, 0, 0, -1))
+    if ny and state in ("working", "thinking", "compacting", "done") and now - midnight < 60 \
+            and (not reaction or midnight > reaction["ts"]):          # at work at midnight: a party
+        text, sub = new_year_greeting(ny, time.localtime(now).tm_year)
+        reaction = {"kind": "party", "text": text, "detail": sub, "ts": midnight, "secs": 60}
     ci = ci_status(now) if cfg.get("ci", True) is not False else None
     if ci and ci["kind"] != "running" and (not reaction or ci["ts"] > reaction["ts"]):
         reaction = ci                                           # "CI passed!" / "CI failed"
@@ -221,16 +324,22 @@ def build_view(now=None, extra_reaction=None):
         why = f"game {game[1]!r}" if game else f"playing {heard!r}" if egg else "nothing matching any more"
         log(f"easter egg: {egg or 'off'} ({why})")
         _EGG_LOG[0] = egg
-    is_dark = dark(state, nap, now)
+    fireworks = ny if state == "idle" and not lim_napping else ""
+    is_dark = dark(state, nap, now) and not fireworks           # (the screen stays lit for the fireworks)
     sky = sky_for(wcache, now) if wx and not is_dark else None
-    hat = occasion(now, str(cfg.get("birthday") or ""))
+    hat = occasion(now, str(cfg.get("birthday") or ""), cfg.get("christmas", "western"))
     hour = time.localtime(now).tm_hour
-    prop = prop_for(rec.get("tool", "")) if state == "working" else ""
+    prop = prop_for(rec.get("_tool", rec.get("tool", ""))) if state == "working" else ""
     if prop and prop != "buddy" and (hour >= 23 or hour < 5):
         prop = "coffee"                                         # burning the midnight oil
-    if hat == "birthday" and state == "idle":
+    family_day = state == "idle" and not lim_napping and slava(now, cfg.get("slava"))
+    if fireworks:
+        head, detail = new_year_greeting(fireworks, time.localtime(now).tm_year)
+    elif hat == "birthday" and state == "idle":
         head = "Happy birthday!"
-    model = (st.get("model") or {}).get("display_name") or "Claude"
+    elif family_day:
+        head = "Srećna slava!"
+    model = (src.get("model") or {}).get("display_name") or "Claude"
     project = rec.get("project") or os.path.basename(((st.get("workspace") or {}).get("project_dir") or "").rstrip("/"))
     view = {"state": state, "headline": head, "detail": detail, "model": model, "project": project,
             "bars": bars, "ctx": ctx, "dots": dots,
@@ -238,16 +347,20 @@ def build_view(now=None, extra_reaction=None):
             "sky": sky,
             "prop": prop,
             "hat": hat,
-            "agents": min(4, rec.get("agents", 0)) if state == "working" else 0,
+            "agents": min(4, max(rec.get("agents", 0), len(rec.get("_agents") or []))) if state == "working" else 0,
             "weather": wx if napping_now and not is_dark else None,
             "limit": limit, "napping": lim_napping, "days_left": days_left,
             "tired": tiredness(now) if state in ("working", "thinking") else 0,
             "trail": (rec.get("trail") or []) if state == "working" else [],
             # the screen is dark at night while idle, so don't keep re-uploading a clock nobody sees
-            "clock": time.strftime("%H:%M", time.localtime(now)) if napping_now and not dark(state, nap, now) else "",
+            "clock": time.strftime("%H:%M", time.localtime(now)) if napping_now and not is_dark else "",
             "date": time.strftime("%a %d %b", time.localtime(now)) if napping_now else ""}
     if summary:
         view["recap"] = summary
+    if fireworks:
+        view["fireworks"] = fireworks                           # New Year: fireworks over the nap
+    if family_day:
+        view["slava"] = True                                    # the kolač and the candle beside it
     weekly_pace = pace_at_reset(p7, week, 7 * 86400, now)
     if weekly_pace:
         view["pace"] = [None, weekly_pace]                      # where the weekly limit is heading by its reset

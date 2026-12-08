@@ -6,6 +6,7 @@ from buddy.config import BG, CREAM, H, W, YELLOW, mix
 from buddy.render.canvas import GROUND, P, S, SCENE_Y
 from buddy.render.frame import drawing
 from buddy.render.mascot import HATS
+from buddy.render.scenery import nap_corner
 
 SCARE = (0, 1, 2, 3, 4, 5, 6, 7)      # frames after a flash the mascot spends startled
 FLASH_SKY, BOLT = (52, 52, 68), (250, 245, 200)
@@ -80,8 +81,11 @@ def weather_layer(fr, view, sky, n, L, front, over=False):
             draw_glow(d, sky, 120 if nap else 0, SUN_NAP if nap else (184, 14, 0))
         if sky.get("snowman") and not over:                           # built out of the snow on the ground
             nap = bool(view.get("clock"))
-            if not (nap and view.get("tree")):                        # (the Christmas tree has that spot)
-                draw_snowman(d, 216 if nap else 4, GROUND + 1, sky["snowman"])
+            if not nap:                                               # (at work the papers pile up on the left)
+                draw_snowman(d, W - 26 if view.get("pile") and view.get("state") == "working" else 4, GROUND + 1,
+                             sky["snowman"])
+            elif nap_corner(view) == "snowman":                       # (one thing fits beside the nap)
+                draw_snowman(d, 216, GROUND + 1, sky["snowman"])
         if sky.get("night") and kind == "clear" and not over:      # a starry evening and a little moon
             g = sky["glow"][1] if sky.get("glow") else 0
             for j in range(26):

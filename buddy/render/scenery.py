@@ -199,6 +199,53 @@ def draw_tree(d, x, ground, blink=0, presents=False, p=2):
             d.rectangle([px0 + w // 2 - 2, ground - h - 2, px0 + w // 2 + 1, ground - h - 1], fill=ribbon)  # bow
 
 
+def nap_corner(view):
+    """The one thing standing in the narrow corner right of the napping mascot (there's room for one): your slava's
+    kolač, else the pile of unpushed papers, the Christmas tree, the snowman, your dog; "" for none. Against a
+    limit's wall the wall stands there; listening to music only the snowman does."""
+    if view.get("limit") or view.get("egg") or view.get("state") != "idle":
+        return ""
+    sky = view.get("sky") or {}
+    if view.get("music"):
+        return "snowman" if sky.get("snowman") else ""
+    for key in ("slava", "pile", "tree"):
+        if view.get(key):
+            return key
+    return "snowman" if sky.get("snowman") else "dog" if view.get("dog") else ""
+
+
+KOLAC = ["....ddd....",                  # the slavski kolač, round and glazed, its dough decorations on top
+         "..kkkdkkk..",
+         ".kdkdkdkdk.",
+         "kkkkkdkkkkk",
+         "kdkkkkkkkdk",
+         "dkdkdkdkdkd",
+         ".KKKKKKKKK."]
+KOLAC_C = {"k": (198, 124, 46), "d": (244, 200, 120), "K": (132, 74, 30)}
+WAX, WAX_DK, PLATE = (238, 196, 92), (196, 150, 56), (226, 226, 232)
+FLAME = ([".o.", "oyo", "oyo", ".w."], [".o.", ".oy", "oyo", ".w."], ["..o", ".oy", "oyo", ".w."])
+FLAME_C = {"o": (250, 140, 30), "y": (255, 226, 110), "w": (255, 250, 220)}
+
+
+def draw_kolac(d, x, ground, n=0, p=2):
+    """Your slava: the slavski kolač on a plate (x: its left edge; 26 px wide), the slava candle burning behind it
+    (n: the flame's flicker)."""
+    cx, top = x + 6, ground - 34
+    d.rectangle([cx, top, cx + 2, ground - 8], fill=WAX)               # the candle, beeswax
+    d.rectangle([cx + 2, top, cx + 2, ground - 8], fill=WAX_DK)
+    rows = FLAME[(n // 2) % 3 if n % 7 else 0]
+    for ry, row in enumerate(rows):
+        for rx, ch in enumerate(row):
+            if ch != ".":
+                d.rectangle([cx - 1 + rx * 2 - 1, top - 8 + ry * 2, cx - 1 + rx * 2, top - 7 + ry * 2], fill=FLAME_C[ch])
+    d.rectangle([x, ground - 3, x + 25, ground - 1], fill=PLATE)        # the plate
+    y = ground - 3 - len(KOLAC) * p
+    for ry, row in enumerate(KOLAC):
+        for rx, ch in enumerate(row):
+            if ch != ".":
+                d.rectangle([x + 2 + rx * p, y + ry * p, x + 2 + rx * p + p - 1, y + ry * p + p - 1], fill=KOLAC_C[ch])
+
+
 PLAID = ((196, 52, 56), (150, 34, 40), (236, 214, 180))         # red, dark red, cream
 
 
