@@ -319,7 +319,7 @@ fireflies on summer evenings. (Rain, snow and wind take over when they come.)
 Play one of these, or put on its soundtrack, and while Claude is idle the nap gives way to a scene of its
 own; while Claude works, the mascot wears the outfit (it beats any hat, and stands in for the headphones).
 The clock and weather move up to the top right corner, and in the outdoor scenes (the Metro surface, the
-streets of Kamurocho, the beach) the real rain, snow and fog fall on the scene too (Kino's gig snows whenever
+streets of Kamurocho, the beach, the Continent) the real rain, snow and fog fall on the scene too (Kino's gig snows whenever
 the real weather isn't rain or a storm). The visitors come along:
 your dog sits by it out there and trots after it at work, the bird lands on its helmet or hair, and the UFO stops
 over the scene to beam something up. They're homages drawn in the mascot's own pixel style, never the games' art.
@@ -373,6 +373,20 @@ over the scene to beam something up. They're homages drawn in the mascot's own p
 </table>
 
 <sub>Spotted from Blasphemous 1 and 2, or its soundtrack (Carlos Viola).</sub>
+
+### Clair Obscur: Expedition 33
+
+*For those who come after: ten minutes at camp, ten out with Esquie.*
+
+<table>
+  <tr>
+    <td align="center" width="33%"><img src="docs/egg-expedition33.gif" width="220"><br><sub><b>Camp at dusk</b>: Verso at an upright piano by candlelight, notes drifting up, while Monoco listens, leaning on his bell staff (now and then it rings). The Monolith stands on the horizon with its 33, and the red and white petals of the Gommage rise past</sub></td>
+    <td align="center" width="33%"><img src="docs/egg-expedition33-esquie.gif" width="220"><br><sub><b>Out with Esquie</b>: floating by the sea in his sunburst, while the mascot waves up at him and looks out at the Monolith across the water</sub></td>
+    <td align="center" width="33%"><img src="docs/egg-expedition33-work.gif" width="220"><br><sub><b>At work</b>: Verso's black coat with the fur collar, gold chains and purple sash, the silver streak in his hair and his sword on his back; dusk and the Monolith behind</sub></td>
+  </tr>
+</table>
+
+<sub>Spotted from the game (Steam, Epic or Game Pass), or anything playing from its soundtrack: Lorien Testard, Alice Duport-Percier, Une vie à t'aimer, or "Expedition 33" in the title.</sub>
 
 ### Kino
 
@@ -478,7 +492,7 @@ the keys that are already there and add any of these:
   clock. `weather_units` is optional (`"fahrenheit"` if you prefer). It comes from
   [Open-Meteo](https://open-meteo.com), free and without an account, checked every 30 minutes; only the town
   or coordinates are sent. Without it nothing is fetched and the sky stays clear.
-- **`egg_words`**: your own words for any easter egg (`metro`, `blasphemous`, `yakuza`, `kino`), matched in
+- **`egg_words`**: your own words for any easter egg (`metro`, `blasphemous`, `yakuza`, `kino`, `expedition33`), matched in
   song titles, artists and game windows.
 - **`dogs`**: your dogs, one coat each: `"blue"` (grey-blue with a white chest), `"pied"` (white with grey-blue
   patches) or `"red"` (red with a white blaze). Leave it out for no dogs.

@@ -18,12 +18,15 @@ class Music(unittest.TestCase):
                     ("Like a Dragon: Infinite Wealth OST - Prowl", "yakuza"), ("龍が如く 維新 サントラ", "yakuza"),
                     ("Kino Группа крови", "kino"), ("Кино Звезда по имени Солнце", "kino"),
                     ("Carlos Viola Blasphemous OST", "blasphemous"), ("Alexey Omelchuk Race Against Fate", "metro"),
-                    ("Metro Exodus OST", "metro")])
+                    ("Metro Exodus OST", "metro"), ("Lorien Testard Lumière", "expedition33"),
+                    ("Clair Obscur: Expedition 33 OST - Une vie à t'aimer", "expedition33"),
+                    ("Alice Duport-Percier Alicia", "expedition33")])
 
     def test_lookalikes_stay_off(self):
         self.check([("Metro Boomin Superhero", ""), ("Metro Station Shake It", ""),
                     ("Judas Priest Judgement of the Gods", ""), ("Ichiban (J-pop song)", ""),
-                    ("Ninja Gaiden Black OST", ""), ("Infinite Stratos", ""), ("Kinoko Teikoku", ""), ("", "")])
+                    ("Ninja Gaiden Black OST", ""), ("Infinite Stratos", ""), ("Kinoko Teikoku", ""), ("", ""),
+                    ("Clair Obscur Sur la terre", ""), ("Expedition 333", ""), ("Lumière Testament", "")])
 
     def test_your_own_words(self):
         extra = {"yakuza": ["For Faith", "Receive You"], "not-an-egg": ["Anything"]}
@@ -39,11 +42,16 @@ class Games(unittest.TestCase):
         self.assertEqual(egg_for_program("yakuza0"), ("yakuza", "Yakuza 0"))
         self.assertEqual(egg_for_program("likeadragon8"), ("yakuza", "Infinite Wealth"))
         self.assertEqual(egg_for_program("blasphemous"), ("blasphemous", "Blasphemous"))
+        for prog in ("sandfall-win64-shipping", "sandfall-wingdk-shipping", "expedition33_steam"):
+            self.assertEqual(egg_for_program(prog), ("expedition33", "Expedition 33"))
+        self.assertIsNone(egg_for_program("sandfall"))
         self.assertIsNone(egg_for_program("chrome"))
 
     def test_window_titles_start_with_the_game(self):
         for title, egg in (("Yakuza 0", "yakuza"), ("Like a Dragon: Infinite Wealth", "yakuza"), ("龍が如く7", "yakuza"),
                            ("Metro Exodus", "metro"), ("Blasphemous 2", "blasphemous"),
+                           ("Clair Obscur: Expedition 33", "expedition33"), ("Expedition 33", "expedition33"),
+                           ("Clair obscur.pdf - Adobe Acrobat", ""), ("Notes on Expedition 33", ""),
                            ("My yakuza notes - Notepad", ""), ("Watching Yakuza 0 - YouTube", "")):
             with self.subTest(title=title):
                 self.assertEqual(egg_for_title(title), egg)

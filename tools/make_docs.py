@@ -305,6 +305,12 @@ def outside_demos():
                                            eggscene="disco"), None, "yakuza", "Yakuza 0"),
             ("egg-yakuza-work", view("working", "Editing app.py", "~/projects/desk-buddy", "pencil", hat="santa",
                                      eggscene="ramen"), None, "yakuza", "Yakuza 0"),
+            ("egg-expedition33", view("idle", *napping, **nap("partly", 9), eggscene="camp", dog="red"), None,
+             "expedition33", "Expedition 33"),
+            ("egg-expedition33-esquie", view("idle", *napping, **nap("partly", 9), eggscene="esquie"), None,
+             "expedition33", "Expedition 33"),
+            ("egg-expedition33-work", view("working", "Editing app.py", "~/projects/desk-buddy", "pencil"), None,
+             "expedition33", "Expedition 33"),
             ("egg-kino", view("idle", *napping, **nap("snow", -2)), kino, "kino", ""),
             ("egg-kino-work", view("working", "Running a command", "npm test", "terminal",
                                    sky=sky("snow", 1, temp="cold")), kino, "kino", "")):
@@ -317,7 +323,8 @@ def outside_demos():
 REEL = (("hero", 0, 2400), ("needs-you", 0, 1600), ("party", 0, 2000), ("wx-thunder-walk", 0, 2600),
         ("wx-snow", 0, 2400), ("wx-rain-nap", 0, 2400), ("limit-5h", 0, 2600), ("egg-metro", 0.2, 2800),
         ("egg-blasphemous", 0.1, 2800), ("egg-kino", 0.1, 2600), ("egg-yakuza", 0.45, 2600),
-        ("egg-yakuza-smoke", 0.1, 2400), ("egg-yakuza-disco", 0, 2880), ("egg-yakuza-beach", 0.18, 3400), ("moment-bird", 0, 2600),
+        ("egg-yakuza-smoke", 0.1, 2400), ("egg-yakuza-disco", 0, 2880), ("egg-yakuza-beach", 0.18, 3400), ("egg-expedition33-esquie", 0.25, 2600),
+        ("moment-bird", 0, 2600),
         ("moment-ufo", 0.3, 2600))
 
 

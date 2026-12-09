@@ -4,9 +4,9 @@ ALL is the registry, in priority order: when what's playing matches two eggs, th
 """
 import re
 
-from buddy.eggs import blasphemous, kino, metro, yakuza
+from buddy.eggs import blasphemous, expedition33, kino, metro, yakuza
 
-ALL = (kino.EGG, blasphemous.EGG, metro.EGG, yakuza.EGG)
+ALL = (kino.EGG, blasphemous.EGG, metro.EGG, yakuza.EGG, expedition33.EGG)
 EGGS = {e.key: e for e in ALL}
 EGG_NAMES = {e.key: e.name for e in ALL if e.programs}         # the ones that are games
 

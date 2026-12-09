@@ -77,7 +77,7 @@ def views():
     for lim in (("limit5", {"limit": "5h"}), ("limit7", {"limit": "7d", "days_left": 3})):
         out.append((lim[0], {"state": "limited", **lim[1]}, None, "", "", {}))
     eggs = (("", [None]), ("blasphemous", [None]), ("metro", [None]), ("kino", [None]),
-            ("yakuza", ["karaoke", "ramen", "smoke", "beach", "street", "disco"]))
+            ("yakuza", ["karaoke", "ramen", "smoke", "beach", "street", "disco"]), ("expedition33", ["camp", "esquie"]))
     for egg, scenes in eggs:                                    # music, games and their scenes
         for sc in scenes:
             for st in ("idle", "working", "thinking", "done", "needs_you", "party"):
