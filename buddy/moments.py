@@ -5,7 +5,7 @@ so the view (and the picture on the screen) only changes when one starts or ends
 - your dogs: one of them keeps it company for a while (`"dogs"` in the settings file)
 - the break nudge: every 30 minutes of nonstop work it stretches and holds up a glass of water
 - the season: autumn leaves, spring blossoms, fireflies on summer evenings
-- the days: the Christmas tree, New Year's fireworks, your slava
+- the days: the Christmas tree, New Year's fireworks, Easter
 """
 
 import random
@@ -102,10 +102,41 @@ def new_year_greeting(kind, year):
     return "Happy New Year!", f"Welcome, {year}"
 
 
-def slava(now, day):
-    """Is today your family's slava? ("slava": "MM-DD" in claude-screen.json: personal, never in the repo.)"""
+def orthodox_easter(year):
+    """(month, day) of Orthodox Easter: the Julian computus, moved to our calendar (+13 days, 1900-2099)."""
+    a, b, c = year % 4, year % 7, year % 19
+    d = (19 * c + 15) % 30
+    e = (2 * a + 4 * b - d + 34) % 7
+    month, day = divmod(d + e + 114, 31)
+    t = time.mktime((year, month, day + 1 + 13, 12, 0, 0, 0, 0, -1))      # (mktime rolls over the month end)
+    return time.localtime(t)[1:3]
+
+
+def western_easter(year):
+    """(month, day) of Western Easter (the Gregorian computus)."""
+    a, b, c = year % 19, year // 100, year % 100
+    d, e = divmod(b, 4)
+    g = (8 * b + 13) // 25
+    h = (19 * a + b - d - g + 15) % 30
+    i, k = divmod(c, 4)
+    l = (32 + 2 * e + 2 * i - h - k) % 7
+    m = (a + 11 * h + 19 * l) // 433
+    return (h + l - 7 * m + 90) // 25, (h + l - 7 * m + 33 * ((h + l - 7 * m + 90) // 25) + 19) % 32
+
+
+def easter(now, style="western"):
+    """Days from Easter Sunday (-2 on Good Friday, when the eggs are dyed, to 1 on Easter Monday), or None. style:
+    "orthodox" or "western" (from the "christmas" setting: your calendar)."""
     lt = time.localtime(now)
-    return bool(day) and f"{lt.tm_mon:02d}-{lt.tm_mday:02d}" == str(day).strip()
+    month, day = (orthodox_easter if style == "orthodox" else western_easter)(lt.tm_year)
+    sunday = time.mktime((lt.tm_year, month, day, 12, 0, 0, 0, 0, -1))
+    off = round((time.mktime(lt[:3] + (12, 0, 0, 0, 0, -1)) - sunday) / 86400)
+    return off if -2 <= off <= 1 else None
+
+
+def easter_greeting(style):
+    """(headline, detail or None) from Easter Sunday on."""
+    return ("Hristos vaskrse!", "Vaistinu vaskrse!") if style == "orthodox" else ("Happy Easter!", None)
 
 
 def season(now, sky=None):

@@ -56,7 +56,7 @@ def preview(state=None, extras=()):
     view.pop("tree", None)                                     # tree=tree|presents
     view.pop("weekend", None)                                  # weekend=1
     view.pop("fireworks", None)                                # fireworks=western|orthodox
-    view.pop("slava", None)                                    # slava=1
+    view.pop("easter", None)                                   # easter=1
     if view["state"] == "recap":
         view["recap"] = {"sessions": 4, "tools": 212, "commits": 3, "time": "5h 20m"}
         view["clock"] = view["date"] = ""

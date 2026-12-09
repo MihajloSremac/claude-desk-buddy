@@ -13,7 +13,8 @@ from buddy.config import (AGENTS, CONFIG, LAST_SEEN, SESSION_STATUS, SESSIONS, S
 from buddy.eggs import EGGS, egg_for_music
 from buddy.eggs.base import Egg
 from buddy.hooks import REACTION_SECS, REST_SECS, STREAK, WEATHER_REACTION_SECS, git_re
-from buddy.moments import break_due, christmas, dog_visit, new_year, new_year_greeting, rare_moment, season, slava
+from buddy.moments import (break_due, christmas, dog_visit, easter, easter_greeting, new_year, new_year_greeting,
+                            rare_moment, season)
 from buddy.outside import outside
 from buddy.uncommitted import PILE_SECS, age_text, pile_size, pile_text, uncommitted
 from buddy.weather import RAINY, WEATHER_FILE, sky_for, weather
@@ -332,13 +333,16 @@ def build_view(now=None, extra_reaction=None):
     prop = prop_for(rec.get("_tool", rec.get("tool", ""))) if state == "working" else ""
     if prop and prop != "buddy" and (hour >= 23 or hour < 5):
         prop = "coffee"                                         # burning the midnight oil
-    family_day = state == "idle" and not lim_napping and slava(now, cfg.get("slava"))
+    calendar_ = cfg.get("christmas") if cfg.get("christmas") in ("western", "orthodox") else "western"
+    eggs_day = easter(now, calendar_) if cfg.get("easter", True) is not False and state == "idle" \
+        and not lim_napping else None                         # Good Friday to Easter Monday: painted eggs
     if fireworks:
         head, detail = new_year_greeting(fireworks, time.localtime(now).tm_year)
     elif hat == "birthday" and state == "idle":
         head = "Happy birthday!"
-    elif family_day:
-        head = "Srećna slava!"
+    elif eggs_day is not None and eggs_day >= 0:                # from Easter Sunday: the greeting
+        head, sub = easter_greeting(calendar_)
+        detail = sub or detail
     model = (src.get("model") or {}).get("display_name") or "Claude"
     project = rec.get("project") or os.path.basename(((st.get("workspace") or {}).get("project_dir") or "").rstrip("/"))
     view = {"state": state, "headline": head, "detail": detail, "model": model, "project": project,
@@ -359,8 +363,8 @@ def build_view(now=None, extra_reaction=None):
         view["recap"] = summary
     if fireworks:
         view["fireworks"] = fireworks                           # New Year: fireworks over the nap
-    if family_day:
-        view["slava"] = True                                    # the kolač and the candle beside it
+    if eggs_day is not None:
+        view["easter"] = True                                   # a basket of painted eggs beside the nap
     weekly_pace = pace_at_reset(p7, week, 7 * 86400, now)
     if weekly_pace:
         view["pace"] = [None, weekly_pace]                      # where the weekly limit is heading by its reset

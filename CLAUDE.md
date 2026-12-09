@@ -58,7 +58,7 @@ outside.py (music playing, games running) ─ eggs/ ────────┤
 | `outside.py` | `outside()`: polls media controls (`_media_windows` winrt / `_media_linux` playerctl) and `running_game()` |
 | `ci.py` | after a push: `watch_push` (hook, no network) → `ci_status` (updater, polls GitHub via `gh` or HTTPS) |
 | `uncommitted.py` | work not on the remote (unpushed commits, uncommitted files) in the session's `cwd` → `view["pile"]` |
-| `moments.py` | now and then, from the clock alone: `rare_moment` (bird/ufo/star), `dog_visit`, `break_due`, `season`, `christmas`, `new_year`, `slava` |
+| `moments.py` | now and then, from the clock alone: `rare_moment` (bird/ufo/star), `dog_visit`, `break_due`, `season`, `christmas`, `new_year`, `easter` |
 | `eggs/` | one file per easter egg + `base.py` (the `Egg` hooks) + `__init__.py` (the registry, `egg_for_music`...) |
 | `render/canvas.py` | geometry (`S`, `GROUND`, `SCENE_Y`), `pixel_sprite`, `spark`, `draw_shadow` |
 | `render/mascot.py` | `draw_mascot()`, `HATS`, `Outfit` / `OUTFITS`, props (`PROPS`, `prop_rows`, `draw_prop`) |
@@ -165,8 +165,9 @@ lights the scene up, no umbrella); `own_sky(sky)` can swap the weather for its o
 - Christmas: `christmas()` (moments.py) → `view["tree"]` (`tree` / `presents`) while napping, `draw_tree` beside it;
   dates per `"christmas"`: `western` (default), `orthodox`, `false`. `new_year()` → `view["fireworks"]` for the first
   30 min of 1 Jan (and 14 Jan if orthodox): `draw_fireworks` behind the clock, the screen kept lit; at work, a
-  party reaction. `"slava": "MM-DD"` (personal, never in the repo) → `view["slava"]`, `draw_kolac`.
-- The corner right of the nap holds one thing: `nap_corner()` (slava > pile > tree > snowman > dog). A dog that
+  party reaction. `easter()` (Good Friday to Easter Monday; Orthodox or Western by `"christmas"`, computed for
+  each year) → `view["easter"]`, `draw_easter_eggs`; from Sunday the greeting is the headline.
+- The corner right of the nap holds one thing: `nap_corner()` (easter > pile > tree > snowman > dog). A dog that
   loses it curls up on the left (x 92), and on weekends that drops the mug. Use it for anything new there.
 - Hats: `occasion()` picks santa / newyear / pumpkin / birthday; the birthday is `"birthday": "MM-DD"` in
   `~/.claude/claude-screen.json` (personal, never in the repo). Same file: `"weather": "<town>"` (Open-Meteo).

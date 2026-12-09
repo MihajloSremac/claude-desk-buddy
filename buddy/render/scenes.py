@@ -13,7 +13,7 @@ from buddy.render.mascot import PROP_COLORS, draw_mascot, draw_prop, prop_rows
 from buddy.render.moments import bird_on_head, draw_backpack, draw_shooting_star, draw_ufo, head_top
 from buddy.render.scenery import (
     BUG_COLORS, BUG_LEGS, BUG_SPRITE, DUST_FADE, DUST_SPECKS, draw_calendar, draw_confetti, draw_hourglass,
-    draw_blanket, draw_kolac, draw_mug, draw_paper_pile, draw_tree, draw_tumbleweed, draw_wall, hop_squish, make_confetti,
+    draw_blanket, draw_easter_eggs, draw_mug, draw_paper_pile, draw_tree, draw_tumbleweed, draw_wall, hop_squish, make_confetti,
     nap_corner, walk_plan,
 )
 from buddy.render.sky import RAIN_C, SCARE, SNOW_C, SPLASH, draw_breath, draw_umbrella, puddle_spans
@@ -614,8 +614,8 @@ def napping(st):
             breathe = 1 if (i // (6 * slow)) % 2 else 0
             if corner == "tree":                              # a Christmas tree, its lights in time with its breath
                 draw_tree(d, 218, GROUND, i // (6 * slow), presents=view["tree"] == "presents")
-            elif corner == "slava":                           # the kolač, the candle burning
-                draw_kolac(d, 214, GROUND, i // slow)
+            elif corner == "easter":                          # a basket of painted eggs
+                draw_easter_eggs(d, 213, GROUND, i // slow)
             if stretch:
                 mascot(d, ix, base_y - 2, sit=True, arms="up", yawn=True)
             else:

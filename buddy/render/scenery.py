@@ -200,50 +200,54 @@ def draw_tree(d, x, ground, blink=0, presents=False, p=2):
 
 
 def nap_corner(view):
-    """The one thing standing in the narrow corner right of the napping mascot (there's room for one): your slava's
-    kolač, else the pile of unpushed papers, the Christmas tree, the snowman, your dog; "" for none. Against a
+    """The one thing standing in the narrow corner right of the napping mascot (there's room for one): the Easter
+    eggs, else the pile of unpushed papers, the Christmas tree, the snowman, your dog; "" for none. Against a
     limit's wall the wall stands there; listening to music only the snowman does."""
     if view.get("limit") or view.get("egg") or view.get("state") != "idle":
         return ""
     sky = view.get("sky") or {}
     if view.get("music"):
         return "snowman" if sky.get("snowman") else ""
-    for key in ("slava", "pile", "tree"):
+    for key in ("easter", "pile", "tree"):
         if view.get(key):
             return key
     return "snowman" if sky.get("snowman") else "dog" if view.get("dog") else ""
 
 
-KOLAC = ["....ddd....",                  # the slavski kolač, round and glazed, its dough decorations on top
-         "..kkkdkkk..",
-         ".kdkdkdkdk.",
-         "kkkkkdkkkkk",
-         "kdkkkkkkkdk",
-         "dkdkdkdkdkd",
-         ".KKKKKKKKK."]
-KOLAC_C = {"k": (198, 124, 46), "d": (244, 200, 120), "K": (132, 74, 30)}
-WAX, WAX_DK, PLATE = (238, 196, 92), (196, 150, 56), (226, 226, 232)
-FLAME = ([".o.", "oyo", "oyo", ".w."], [".o.", ".oy", "oyo", ".w."], ["..o", ".oy", "oyo", ".w."])
-FLAME_C = {"o": (250, 140, 30), "y": (255, 226, 110), "w": (255, 250, 220)}
+WICKER, WICKER_DK = (204, 158, 92), (146, 102, 56)
+EGGS = (((214, 30, 40), (250, 230, 220), "dots"), ((70, 130, 230), (250, 250, 240), "band"),       # (red first: the
+        ((214, 30, 40), (255, 210, 70), "zigzag"), ((246, 196, 40), (214, 30, 40), "dots"),        # first egg is red)
+        ((80, 178, 90), (250, 250, 240), "band"))
 
 
-def draw_kolac(d, x, ground, n=0, p=2):
-    """Your slava: the slavski kolač on a plate (x: its left edge; 26 px wide), the slava candle burning behind it
-    (n: the flame's flicker)."""
-    cx, top = x + 6, ground - 34
-    d.rectangle([cx, top, cx + 2, ground - 8], fill=WAX)               # the candle, beeswax
-    d.rectangle([cx + 2, top, cx + 2, ground - 8], fill=WAX_DK)
-    rows = FLAME[(n // 2) % 3 if n % 7 else 0]
-    for ry, row in enumerate(rows):
-        for rx, ch in enumerate(row):
-            if ch != ".":
-                d.rectangle([cx - 1 + rx * 2 - 1, top - 8 + ry * 2, cx - 1 + rx * 2, top - 7 + ry * 2], fill=FLAME_C[ch])
-    d.rectangle([x, ground - 3, x + 25, ground - 1], fill=PLATE)        # the plate
-    y = ground - 3 - len(KOLAC) * p
-    for ry, row in enumerate(KOLAC):
-        for rx, ch in enumerate(row):
-            if ch != ".":
-                d.rectangle([x + 2 + rx * p, y + ry * p, x + 2 + rx * p + p - 1, y + ry * p + p - 1], fill=KOLAC_C[ch])
+def draw_egg(d, x, y, colour, pattern, kind):
+    """A painted egg, 7 x 9 px, top-left at x, y."""
+    d.ellipse([x, y, x + 6, y + 8], fill=colour)
+    if kind == "dots":
+        for px, py in ((2, 2), (4, 4), (2, 6)):
+            d.point((x + px, y + py), fill=pattern)
+    elif kind == "band":
+        d.rectangle([x + 1, y + 4, x + 5, y + 5], fill=pattern)
+    else:
+        d.line([x + 1, y + 5, x + 2, y + 3, x + 3, y + 5, x + 4, y + 3, x + 5, y + 5], fill=pattern)
+
+
+def draw_easter_eggs(d, x, ground, n=0):
+    """Easter: a wicker basket of painted eggs (x: its left edge, 26 px wide), one red egg on the ground beside it,
+    catching the light now and then."""
+    d.arc([x + 3, ground - 30, x + 21, ground - 6], 180, 360, fill=WICKER_DK, width=2)      # the handle
+    for k, (ex, ey) in enumerate(((5, 19), (10, 21), (14, 18), (8, 16), (13, 15))):      # eggs heaped in it
+        colour, pattern, kind = EGGS[k]
+        draw_egg(d, x + ex - 1, ground - ey, colour, pattern, kind)
+    d.polygon([(x + 2, ground - 11), (x + 22, ground - 11), (x + 19, ground - 1), (x + 5, ground - 1)], fill=WICKER)
+    for k, wy in enumerate(range(ground - 9, ground - 1, 3)):                              # the weave
+        d.line([x + 4 + k, wy, x + 20 - k, wy], fill=WICKER_DK)
+    for wx in range(x + 6, x + 20, 4):
+        d.line([wx, ground - 11, wx, ground - 2], fill=WICKER_DK)
+    d.rectangle([x + 1, ground - 12, x + 23, ground - 11], fill=WICKER_DK)                # the rim
+    draw_egg(d, x + 19, ground - 9, *EGGS[0])                                            # one rolled out
+    if n % 24 < 3:                                                                         # a glint
+        d.point((x + 21, ground - 7), fill=(255, 250, 240))
 
 
 PLAID = ((196, 52, 56), (150, 34, 40), (236, 214, 180))         # red, dark red, cream

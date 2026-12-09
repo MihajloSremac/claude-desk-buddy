@@ -202,16 +202,17 @@ presents under it on Christmas Eve and Christmas Day. Western or Orthodox dates,
 <table>
   <tr>
     <td align="center" width="50%"><img src="docs/fireworks.gif" width="240"><br><sub>The first half hour of the year</sub></td>
-    <td align="center" width="50%"><img src="docs/slava.gif" width="240"><br><sub>Your slava: the kolač and the candle</sub></td>
+    <td align="center" width="50%"><img src="docs/easter.gif" width="240"><br><sub>Easter: a basket of painted eggs</sub></td>
   </tr>
 </table>
 
 **New Year** brings fireworks over the nap for the first half hour of 1 January, and the screen stays lit for
 them even though it's the middle of the night. At work at midnight, it's a party instead. With Orthodox dates
-the Serbian New Year, on 14 January, gets them too ("Srećna Nova godina!"). On **your slava** the slavski kolač
-stands beside the nap with the slava candle burning behind it ("Srećna slava!"; set the date as `slava`).
+the Serbian New Year, on 14 January, gets them too ("Srećna Nova godina!"). At **Easter** a basket of painted eggs
+stands beside the nap from Good Friday, when they're dyed, to Easter Monday, mostly red. With Orthodox dates it's
+Orthodox Easter, worked out for each year, and from Sunday it greets you: "Hristos vaskrse!", "Vaistinu vaskrse!".
 
-There's room for one thing beside the nap, so on a busy day the kolač comes first, then the pile of unpushed
+There's room for one thing beside the nap, so on a busy day the eggs come first, then the pile of unpushed
 papers, the tree and the snowman. Your dog curls up on the other side.
 
 ### Now and then
@@ -471,7 +472,6 @@ the keys that are already there and add any of these:
 ```json
 {
   "birthday": "01-12",
-  "slava": "12-19",
   "weather": "Belgrade",
   "weather_units": "celsius",
   "egg_words": {"yakuza": ["Receive You", "For Faith"]},
@@ -486,8 +486,6 @@ the keys that are already there and add any of these:
 
 - **`birthday`** (`"MM-DD"`): a birthday hat, and a "Happy birthday!" while it naps. Re-running the
   installer leaves it alone.
-- **`slava`** (`"MM-DD"`): your family's slava, for the kolač and the candle. Like the birthday, it stays on
-  your computer.
 - **`weather`**: your town, or `"latitude, longitude"`, for the weather in the scene and under the napping
   clock. `weather_units` is optional (`"fahrenheit"` if you prefer). It comes from
   [Open-Meteo](https://open-meteo.com), free and without an account, checked every 30 minutes; only the town
@@ -502,7 +500,8 @@ the keys that are already there and add any of these:
 - **`christmas`**: when the Christmas tree stands beside the nap. `"western"` (the default): 18 December to
   1 January, presents under it on the 24th and 25th. `"orthodox"`: 1 to 14 January, from the New Year's tree to
   the Orthodox New Year, presents on Badnje veče and Božić (6 and 7 January), and New Year's fireworks on the
-  14th as well as the 1st. `false`: no tree. `"fireworks": false` skips the fireworks.
+  14th as well as the 1st, and Orthodox Easter. `false`: no tree. `"fireworks": false` / `"easter": false` skip
+  the fireworks or the Easter eggs.
 - **`pulse`** / **`off_with_pc`**: set to `false` to stop the screen flashing when Claude has waited on you
   for 2 minutes, or going dark when the computer shuts down or sleeps.
 

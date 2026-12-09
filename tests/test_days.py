@@ -1,11 +1,11 @@
-"""The crowded corner beside the nap, New Year's fireworks and your slava."""
+"""The crowded corner beside the nap, New Year's fireworks and Easter."""
 import time
 import unittest
 
 import helpers
 assert helpers.ROOT.exists()
 from buddy.daemon import wanted_brightness
-from buddy.moments import new_year, slava
+from buddy.moments import easter, new_year, orthodox_easter, western_easter
 from buddy.render.gif import render_gif
 from buddy.render.scenery import nap_corner
 from buddy.view import occasion
@@ -21,10 +21,10 @@ class Corner(unittest.TestCase):
         return {**BASE, "state": "idle", "clock": "10:00", "limit": "", "egg": "", "music": None, **kw}
 
     def test_one_thing_by_priority(self):
-        full = self.nap(slava=True, pile=2, tree="tree", dog="red", sky=SNOWMAN)
-        self.assertEqual(nap_corner(full), "slava")
-        self.assertEqual(nap_corner({**full, "slava": None}), "pile")
-        self.assertEqual(nap_corner({**full, "slava": None, "pile": None}), "tree")
+        full = self.nap(easter=True, pile=2, tree="tree", dog="red", sky=SNOWMAN)
+        self.assertEqual(nap_corner(full), "easter")
+        self.assertEqual(nap_corner({**full, "easter": None}), "pile")
+        self.assertEqual(nap_corner({**full, "easter": None, "pile": None}), "tree")
         self.assertEqual(nap_corner(self.nap(dog="red", sky=SNOWMAN)), "snowman")
         self.assertEqual(nap_corner(self.nap(dog="red", sky=None)), "dog")
 
@@ -38,7 +38,7 @@ class Corner(unittest.TestCase):
 
     def test_crowded_naps_draw(self):
         for kw in ({"tree": "presents", "dog": "red", "sky": SNOWMAN, "weekend": True}, {"pile": 3, "dog": "pied"},
-                   {"slava": True, "dog": "blue"}):
+                   {"easter": True, "dog": "blue"}):
             with self.subTest(**{k: str(v)[:12] for k, v in kw.items()}):
                 render_gif(self.nap(**kw), correct=False)
 
@@ -71,11 +71,18 @@ class NewYear(unittest.TestCase):
         self.assertLess(len(data), 200_000)
 
 
-class Slava(unittest.TestCase):
-    def test_your_day(self):
-        self.assertTrue(slava(at(2026, 12, 19, 9, 0), "12-19"))
-        self.assertFalse(slava(at(2026, 12, 19, 9, 0), "11-21"))
-        self.assertFalse(slava(at(2026, 12, 19, 9, 0), None))
+class Easter(unittest.TestCase):
+    def test_the_dates(self):
+        self.assertEqual([orthodox_easter(y) for y in (2025, 2026, 2027, 2028, 2030)],
+                         [(4, 20), (4, 12), (5, 2), (4, 16), (4, 28)])
+        self.assertEqual([western_easter(y) for y in (2025, 2026, 2027, 2028, 2030)],
+                         [(4, 20), (4, 5), (3, 28), (4, 16), (4, 21)])
+
+    def test_good_friday_to_easter_monday(self):
+        self.assertEqual([easter(at(2027, 4, d, 10, 0), "orthodox") for d in (29, 30)] +
+                         [easter(at(2027, 5, d, 10, 0), "orthodox") for d in (1, 2, 3, 4)], [None, -2, -1, 0, 1, None])
+        self.assertEqual(easter(at(2027, 3, 28, 10, 0), "western"), 0)
+        self.assertIsNone(easter(at(2027, 3, 28, 10, 0), "orthodox"))
 
 
 if __name__ == "__main__":
